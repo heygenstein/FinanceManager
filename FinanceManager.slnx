@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FinanceManager.Business/FinanceManager.Business.csproj" />
+    <Project Path="src/FinanceManager.DAL/FinanceManager.DAL.csproj" />
+    <Project Path="src/FinanceManager.Entities/FinanceManager.Entities.csproj" />
+    <Project Path="src/FinanceManager.UI/FinanceManager.UI.csproj" />
+  </Folder>
+</Solution>
