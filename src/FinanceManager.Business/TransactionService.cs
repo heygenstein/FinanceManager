@@ -1,13 +1,13 @@
+using FinanceManager.DAL;
 using FinanceManager.Entities;
 
 namespace FinanceManager.Business
 {
     public class TransactionService
     {
-        // Şimdilik veritabanı yok: işlemleri bellekte bir listede tutuyoruz.
-        // Faz 3-4'te bu listenin yerini DAL (EF Core + SQL Server) alacak.
-        private readonly List<Transaction> _transactions = new();
-        private int _nextId = 1;
+        // Veriye artık DAL üzerinden erişiyoruz (EF Core + SQL Server).
+        // Faz 4'te bu "new" yerine Dependency Injection gelecek.
+        private readonly TransactionRepository _repository = new();
 
         public void Add(Transaction transaction)
         {
@@ -21,13 +21,12 @@ namespace FinanceManager.Business
             if (transaction.Date > DateTime.Now)
                 throw new ArgumentException("İşlem tarihi gelecekte olamaz.");
 
-            transaction.Id = _nextId++;
-            _transactions.Add(transaction);
+            _repository.Add(transaction);
         }
 
         public IReadOnlyList<Transaction> GetAll()
         {
-            return _transactions.AsReadOnly();
+            return _repository.GetAll().AsReadOnly();
         }
     }
 }
