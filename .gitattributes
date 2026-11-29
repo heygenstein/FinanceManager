@@ -1,0 +1,6 @@
+# Normalize line endings: LF in the repository, CRLF in the Windows working copy.
+* text=auto
+*.cs     text eol=crlf diff=csharp
+*.csproj text eol=crlf
+*.slnx   text eol=crlf
+*.resx   text eol=crlf
