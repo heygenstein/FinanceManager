@@ -32,6 +32,8 @@ partial class Form1
         numAmount = new NumericUpDown();
         lblType = new Label();
         cmbType = new ComboBox();
+        lblCategory = new Label();
+        cmbCategory = new ComboBox();
         lblDate = new Label();
         dtpDate = new DateTimePicker();
         lblDescription = new Label();
@@ -73,42 +75,58 @@ partial class Form1
         cmbType.Name = "cmbType";
         cmbType.Size = new Size(200, 28);
         cmbType.TabIndex = 1;
+        cmbType.SelectedIndexChanged += cmbType_SelectedIndexChanged;
+        //
+        // lblCategory
+        //
+        lblCategory.AutoSize = true;
+        lblCategory.Location = new Point(20, 93);
+        lblCategory.Name = "lblCategory";
+        lblCategory.Text = "Kategori:";
+        //
+        // cmbCategory
+        //
+        cmbCategory.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbCategory.Location = new Point(110, 90);
+        cmbCategory.Name = "cmbCategory";
+        cmbCategory.Size = new Size(200, 28);
+        cmbCategory.TabIndex = 2;
         //
         // lblDate
         //
         lblDate.AutoSize = true;
-        lblDate.Location = new Point(20, 93);
+        lblDate.Location = new Point(20, 128);
         lblDate.Name = "lblDate";
         lblDate.Text = "Tarih:";
         //
         // dtpDate
         //
         dtpDate.Format = DateTimePickerFormat.Short;
-        dtpDate.Location = new Point(110, 90);
+        dtpDate.Location = new Point(110, 125);
         dtpDate.Name = "dtpDate";
         dtpDate.Size = new Size(200, 27);
-        dtpDate.TabIndex = 2;
+        dtpDate.TabIndex = 3;
         //
         // lblDescription
         //
         lblDescription.AutoSize = true;
-        lblDescription.Location = new Point(20, 128);
+        lblDescription.Location = new Point(20, 163);
         lblDescription.Name = "lblDescription";
         lblDescription.Text = "Açıklama:";
         //
         // txtDescription
         //
-        txtDescription.Location = new Point(110, 125);
+        txtDescription.Location = new Point(110, 160);
         txtDescription.Name = "txtDescription";
         txtDescription.Size = new Size(400, 27);
-        txtDescription.TabIndex = 3;
+        txtDescription.TabIndex = 4;
         //
         // btnSave
         //
-        btnSave.Location = new Point(110, 165);
+        btnSave.Location = new Point(110, 200);
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(120, 35);
-        btnSave.TabIndex = 4;
+        btnSave.TabIndex = 5;
         btnSave.Text = "Kaydet";
         btnSave.UseVisualStyleBackColor = true;
         btnSave.Click += btnSave_Click;
@@ -119,22 +137,24 @@ partial class Form1
         dgvTransactions.AllowUserToDeleteRows = false;
         dgvTransactions.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         dgvTransactions.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvTransactions.Location = new Point(20, 220);
+        dgvTransactions.Location = new Point(20, 255);
         dgvTransactions.Name = "dgvTransactions";
         dgvTransactions.ReadOnly = true;
         dgvTransactions.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvTransactions.Size = new Size(760, 260);
-        dgvTransactions.TabIndex = 5;
+        dgvTransactions.TabIndex = 6;
         //
         // Form1
         //
         AutoScaleDimensions = new SizeF(8F, 20F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(800, 500);
+        ClientSize = new Size(800, 535);
         Controls.Add(lblAmount);
         Controls.Add(numAmount);
         Controls.Add(lblType);
         Controls.Add(cmbType);
+        Controls.Add(lblCategory);
+        Controls.Add(cmbCategory);
         Controls.Add(lblDate);
         Controls.Add(dtpDate);
         Controls.Add(lblDescription);
@@ -157,6 +177,8 @@ partial class Form1
     private NumericUpDown numAmount;
     private Label lblType;
     private ComboBox cmbType;
+    private Label lblCategory;
+    private ComboBox cmbCategory;
     private Label lblDate;
     private DateTimePicker dtpDate;
     private Label lblDescription;

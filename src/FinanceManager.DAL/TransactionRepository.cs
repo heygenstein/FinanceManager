@@ -20,6 +20,7 @@ namespace FinanceManager.DAL
             using var db = new FinanceDbContext();
             return db.Transactions
                 .AsNoTracking()                 // sadece okuyacağız, değişiklik izlemeye gerek yok
+                .Include(t => t.Category)       // Category navigation'ını da doldur -> SQL'de INNER JOIN
                 .OrderByDescending(t => t.Date) // ORDER BY [Date] DESC
                 .ToList();                      // sorgu SQL'e çevrilip burada çalıştırılır
         }

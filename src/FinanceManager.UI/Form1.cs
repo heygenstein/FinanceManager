@@ -5,10 +5,11 @@ namespace FinanceManager.UI;
 
 public partial class Form1 : Form
 {
-    // UI, Business katmanındaki servisi kullanır; DAL'ı hiç tanımaz.
-    // Şimdilik nesneyi kendimiz "new" ile oluşturuyoruz.
+    // UI, Business katmanındaki servisleri kullanır; DAL'ı hiç tanımaz.
+    // Şimdilik nesneleri kendimiz "new" ile oluşturuyoruz.
     // Faz 4'te bunun yerini Dependency Injection alacak.
     private readonly TransactionService _transactionService = new();
+    private readonly CategoryService _categoryService = new();
 
     public Form1()
     {
@@ -17,8 +18,20 @@ public partial class Form1 : Form
 
     private void Form1_Load(object sender, EventArgs e)
     {
+        // Bu satır cmbType_SelectedIndexChanged'i tetikler -> kategoriler de yüklenir.
         cmbType.DataSource = Enum.GetValues<TransactionType>();
         RefreshGrid();
+    }
+
+    // Tür değişince (Gelir/Gider) kategori listesini o türe göre yeniden doldur.
+    private void cmbType_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (cmbType.SelectedItem is not TransactionType type)
+            return;
+
+        cmbCategory.DisplayMember = nameof(Category.Name); // ekranda görünen
+        cmbCategory.ValueMember = nameof(Category.Id);     // SelectedValue ile okunan
+        cmbCategory.DataSource = _categoryService.GetByType(type);
     }
 
     private void btnSave_Click(object sender, EventArgs e)
@@ -28,6 +41,7 @@ public partial class Form1 : Form
         {
             Amount = numAmount.Value,
             Type = (TransactionType)cmbType.SelectedItem!,
+            CategoryId = cmbCategory.SelectedValue is int id ? id : 0,
             Date = dtpDate.Value,
             Description = txtDescription.Text
         };
@@ -53,7 +67,18 @@ public partial class Form1 : Form
 
     private void RefreshGrid()
     {
-        dgvTransactions.DataSource = null;
-        dgvTransactions.DataSource = _transactionService.GetAll();
+        // Grid'e Entity'yi doğrudan değil, ekranda görmek istediğimiz şekli veriyoruz.
+        // (Category bir nesne olduğu için doğrudan bağlasaydık grid'de adı görünmezdi.)
+        dgvTransactions.DataSource = _transactionService.GetAll()
+            .Select(t => new
+            {
+                t.Id,
+                t.Date,
+                t.Type,
+                Category = t.Category?.Name,
+                t.Amount,
+                t.Description
+            })
+            .ToList();
     }
 }

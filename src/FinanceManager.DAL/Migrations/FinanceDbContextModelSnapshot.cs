@@ -22,6 +22,74 @@ namespace FinanceManager.DAL.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("FinanceManager.Entities.Category", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Categories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Maaş",
+                            Type = 0
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Diğer Gelir",
+                            Type = 0
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Market",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Fatura",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Kira",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "Ulaşım",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Name = "Diğer Gider",
+                            Type = 1
+                        });
+                });
+
             modelBuilder.Entity("FinanceManager.Entities.Transaction", b =>
                 {
                     b.Property<int>("Id")
@@ -33,6 +101,9 @@ namespace FinanceManager.DAL.Migrations
                     b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
@@ -47,7 +118,25 @@ namespace FinanceManager.DAL.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
                     b.ToTable("Transactions");
+                });
+
+            modelBuilder.Entity("FinanceManager.Entities.Transaction", b =>
+                {
+                    b.HasOne("FinanceManager.Entities.Category", "Category")
+                        .WithMany("Transactions")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("FinanceManager.Entities.Category", b =>
+                {
+                    b.Navigation("Transactions");
                 });
 #pragma warning restore 612, 618
         }

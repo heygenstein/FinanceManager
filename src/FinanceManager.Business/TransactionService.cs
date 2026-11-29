@@ -8,6 +8,7 @@ namespace FinanceManager.Business
         // Veriye artık DAL üzerinden erişiyoruz (EF Core + SQL Server).
         // Faz 4'te bu "new" yerine Dependency Injection gelecek.
         private readonly TransactionRepository _repository = new();
+        private readonly CategoryRepository _categoryRepository = new();
 
         public void Add(Transaction transaction)
         {
@@ -20,6 +21,13 @@ namespace FinanceManager.Business
 
             if (transaction.Date > DateTime.Now)
                 throw new ArgumentException("İşlem tarihi gelecekte olamaz.");
+
+            // Bu kural iki repository gerektiriyor: işlemi kaydetmeden önce kategoriyi kontrol et.
+            var category = _categoryRepository.GetById(transaction.CategoryId)
+                ?? throw new ArgumentException("Geçerli bir kategori seçilmelidir.");
+
+            if (category.Type != transaction.Type)
+                throw new ArgumentException($"'{category.Name}' kategorisi bu işlem türü için kullanılamaz.");
 
             _repository.Add(transaction);
         }
