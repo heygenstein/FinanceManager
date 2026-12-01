@@ -1,0 +1,41 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { ThemeProvider } from "next-themes"
+import { BrowserRouter, Route, Routes } from "react-router"
+import { AppActionsProvider } from "@/components/layout/app-actions"
+import { AppShell } from "@/components/layout/app-shell"
+import { Toaster } from "@/components/ui/sonner"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { DashboardPage } from "@/pages/dashboard-page"
+import { TransactionsPage } from "@/pages/transactions-page"
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+      refetchOnWindowFocus: true, // sabah sekmeye dönünce veriler tazelensin
+    },
+  },
+})
+
+export default function App() {
+  return (
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider delayDuration={200}>
+          <BrowserRouter>
+            <AppActionsProvider>
+              <Routes>
+                <Route element={<AppShell />}>
+                  <Route index element={<DashboardPage />} />
+                  <Route path="islemler" element={<TransactionsPage />} />
+                </Route>
+              </Routes>
+            </AppActionsProvider>
+          </BrowserRouter>
+          <Toaster position="bottom-right" richColors closeButton />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  )
+}

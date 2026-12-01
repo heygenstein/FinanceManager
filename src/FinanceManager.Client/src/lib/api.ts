@@ -1,0 +1,46 @@
+import type { Category, CreateTransaction, MarketQuote, Overview, Transaction } from "./types"
+
+// API'den gelen hata. C# tarafı hataları ProblemDetails olarak döndürür;
+// "detail" alanı kullanıcıya gösterilecek Türkçe mesajı taşır.
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  })
+
+  if (!response.ok) {
+    let message = "Beklenmeyen bir hata oluştu."
+    try {
+      const problem = await response.json()
+      if (problem?.detail) message = problem.detail
+      else if (response.status >= 500) message = "Sunucuda bir hata oluştu. Ayrıntı log dosyasında."
+    } catch {
+      // Gövde JSON değilse varsayılan mesaj kalır.
+    }
+    throw new ApiError(message, response.status)
+  }
+
+  if (response.status === 204) return undefined as T
+  return response.json() as Promise<T>
+}
+
+export const api = {
+  overview: () => request<Overview>("/overview"),
+  categories: () => request<Category[]>("/categories"),
+  transactions: () => request<Transaction[]>("/transactions"),
+  createTransaction: (body: CreateTransaction) =>
+    request<{ id: number }>("/transactions", { method: "POST", body: JSON.stringify(body) }),
+  deleteTransaction: (id: number) => request<void>(`/transactions/${id}`, { method: "DELETE" }),
+  createSampleData: () => request<{ created: number }>("/sample-data", { method: "POST" }),
+  clearSampleData: () => request<{ deleted: number }>("/sample-data", { method: "DELETE" }),
+  marketOverview: () => request<MarketQuote[]>("/market/overview"),
+}
