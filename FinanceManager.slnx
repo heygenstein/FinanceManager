@@ -1,8 +1,11 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/FinanceManager.Business/FinanceManager.Business.csproj" />
-    <Project Path="src/FinanceManager.DAL/FinanceManager.DAL.csproj" />
-    <Project Path="src/FinanceManager.Entities/FinanceManager.Entities.csproj" />
-    <Project Path="src/FinanceManager.UI/FinanceManager.UI.csproj" />
+    <Project Path="src/FinanceManager.Domain/FinanceManager.Domain.csproj" />
+    <Project Path="src/FinanceManager.Application/FinanceManager.Application.csproj" />
+    <Project Path="src/FinanceManager.Infrastructure/FinanceManager.Infrastructure.csproj" />
+    <Project Path="src/FinanceManager.Web/FinanceManager.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FinanceManager.Application.Tests/FinanceManager.Application.Tests.csproj" />
   </Folder>
 </Solution>
