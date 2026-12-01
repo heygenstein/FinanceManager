@@ -6,6 +6,7 @@ import type {
   DisclosureScope,
   DisclosureView,
   InstrumentInfo,
+  IpoBoard,
   MarketQuote,
   NewsView,
   Overview,
@@ -70,5 +71,6 @@ export const api = {
   dataSources: () => request<DataSourceStatus[]>("/system/data-sources"),
   disclosures: (scope: DisclosureScope, days: number) => request<DisclosureView[]>(`/disclosures?scope=${scope}&days=${days}`),
   news: (limit = 60) => request<NewsView[]>(`/news?limit=${limit}`),
+  ipo: () => request<IpoBoard>("/ipo"),
   refreshDataSource: (source: string) => request<void>(`/system/data-sources/${source}/refresh`, { method: "POST" }),
 }

@@ -183,3 +183,7 @@ export const useDisclosures = (scope: DisclosureScope, days: number) =>
 
 export const useNews = (limit = 60) =>
   useQuery({ queryKey: ["news", limit], queryFn: () => api.news(limit), refetchInterval: 5 * 60_000 })
+
+// --- Halka arz ---
+
+export const useIpoBoard = () => useQuery({ queryKey: ["ipo"], queryFn: api.ipo, staleTime: 5 * 60_000 })

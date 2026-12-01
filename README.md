@@ -35,7 +35,12 @@ The app looks like a personal morning newspaper, not a generic dashboard:
   - Filters: important, my watchlist, all; last 1, 3 or 7 days. Watchlist companies are marked
   - Economy headline wire from AA, Bloomberg HT, TRT Haber and Dünya: headline, source, time and link only. Headlines that mention a watchlist company are tagged
   - The front page shows today's important disclosures and the latest headlines
-- **Background jobs** (Hangfire): price history every 30 minutes during the session and twice a day; TCMB rates after 15:40 on weekdays; KAP every 5 minutes (07:00-24:00); news feeds every 15 minutes. On startup, data missed while the PC was off is fetched.
+- **IPO desk** ("Halka arz masası")
+  - Applications under SPK review with application date and waiting time; new entries and companies leaving the list are tracked
+  - Approvals: each new SPK weekly bulletin is downloaded once, only its approvals section is read, and listed company names are matched in it (the sanctions section with personal data is never read or stored)
+  - IPO steps on KAP: share sale information form, prospectus, price determination report, book building (bond and warrant notices are filtered out)
+  - The front page shows a one-line IPO summary
+- **Background jobs** (Hangfire): price history every 30 minutes during the session and twice a day; TCMB rates after 15:40 on weekdays; KAP every 5 minutes (07:00-24:00); news feeds every 15 minutes; SPK IPO list and bulletins four times a day on weekdays. On startup, data missed while the PC was off is fetched.
 - **Transactions**: grouped by day, filters (type, category, month, search), delete with undo
 - **Command palette** (`Ctrl K`) and shortcuts (`N` new expense, `G` new income)
 - **Sample data**: generates six months of realistic transactions and removes them without touching real ones
@@ -127,6 +132,8 @@ dotnet ef migrations add <Name> --project src/FinanceManager.Infrastructure --st
 | Instrument search | Yahoo Finance search endpoint | Unofficial; cached for 10 minutes. |
 | KAP disclosures | KAP website search endpoint (`kap.org.tr/tr/api/disclosure/members/byCriteria`) | Unofficial, personal low-frequency use. Commercial use needs MKK's licensed KAP data service. |
 | Economy headlines | RSS: AA, Bloomberg HT, TRT Haber, Dünya | Only headline, link and time are stored (kept for 14 days). |
+| IPO applications | SPK "İlk halka arz başvurusu" page | Official, HTML table. |
+| IPO approvals | SPK weekly bulletins (PDF, read with PdfPig) | Official. Approval is detected by company name in the approvals section; a missed spelling shows up as "left the list". |
 | Exchange rates | TCMB (`tcmb.gov.tr/kurlar/yyyyMM/ddMMyyyy.xml`) | Official and free. Published around 15:30 on business days. |
 | Gram gold | Calculated | Gold (USD/oz) × USD/TRY ÷ 31.1035 |
 
@@ -136,7 +143,7 @@ dotnet ef migrations add <Name> --project src/FinanceManager.Infrastructure --st
 - [x] React UI: morning dashboard, transactions, command palette, market overview
 - [x] Phase 1: Market data stored in the database, background jobs (Hangfire), watchlist, TCMB rates
 - [x] Phase 2: KAP disclosures and news
-- [ ] Phase 3: IPO tracking
+- [x] Phase 3: IPO tracking
 - [ ] Phase 4: Alert rules and Telegram notifications
 - [ ] Phase 5: Signals (volume anomalies, 52-week highs, RSI) and detailed charts
 - [ ] Phase 6: Budget, portfolio, net worth

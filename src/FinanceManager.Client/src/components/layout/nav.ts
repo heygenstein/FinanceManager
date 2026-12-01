@@ -10,6 +10,6 @@ export const navItems: NavItem[] = [
   { title: "Hesap Defteri", href: "/islemler" },
   { title: "Piyasalar", href: "/piyasalar" },
   { title: "KAP ve Haberler", href: "/haberler" },
-  { title: "Halka Arz", href: "#", phase: "Faz 3" },
+  { title: "Halka Arz", href: "/halka-arz" },
   { title: "Alarmlar", href: "#", phase: "Faz 4" },
 ]

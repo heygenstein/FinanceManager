@@ -163,3 +163,34 @@ export interface NewsView {
   url: string
   publishedAt: string
 }
+
+export type IpoStatus = "InReview" | "Approved" | "LeftTheList"
+
+export interface IpoApplicationView {
+  id: number
+  company: string
+  appliedOn: string
+  daysInReview: number
+  status: IpoStatus
+  firstSeenAt: string
+  removedAt: string | null
+  approvalBulletinNo: string | null
+  approvedOn: string | null
+  approvalBulletinUrl: string | null
+}
+
+export interface SpkBulletin {
+  no: string
+  date: string
+  url: string
+  processedAt: string
+  hasShareIssues: boolean
+}
+
+export interface IpoBoard {
+  approved: IpoApplicationView[]
+  inReview: IpoApplicationView[]
+  leftTheList: IpoApplicationView[]
+  kapActivity: DisclosureView[]
+  recentBulletins: SpkBulletin[]
+}

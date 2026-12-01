@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { formatTime } from "@/lib/format"
 import { buildDeck, buildHeadline, buildMarketParagraph } from "@/lib/headline"
 import { isBistOpen } from "@/lib/market"
-import { useDisclosures, useMarket, useNews, useOverview, useSampleData, useTransactions, useWatchlist } from "@/lib/queries"
+import { useDisclosures, useIpoBoard, useMarket, useNews, useOverview, useSampleData, useTransactions, useWatchlist } from "@/lib/queries"
 import type { Overview } from "@/lib/types"
 
 export function DashboardPage() {
@@ -114,6 +114,9 @@ function FrontPage({ overview, today, now }: { overview?: Overview; today: numbe
 function AgendaSection() {
   const { data: disclosures } = useDisclosures("important", 1)
   const { data: news } = useNews(10)
+  const { data: ipo } = useIpoBoard()
+  const lastApproval = ipo?.approved[0]
+  const ipoSteps = ipo?.kapActivity.length ?? 0
 
   return (
     <section>
@@ -136,6 +139,22 @@ function AgendaSection() {
           {news ? <NewsWire items={news.slice(0, 8)} /> : <Skeleton className="h-64" />}
         </div>
       </div>
+      {ipo && (
+        <Link
+          to="/halka-arz"
+          className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-y border-rule py-2.5 text-sm hover:bg-accent/40"
+        >
+          <span className="kicker text-brand">Halka arz</span>
+          <span>
+            <span className="font-mono tabular">{ipo.inReview.length}</span> başvuru SPK incelemesinde
+          </span>
+          <span className="text-muted-foreground">·</span>
+          <span>{lastApproval ? `Son onay: ${lastApproval.company} (bülten ${lastApproval.approvalBulletinNo})` : "Son bültenlerde yeni onay yok"}</span>
+          <span className="text-muted-foreground">·</span>
+          <span>KAP'ta son 30 günde <span className="font-mono tabular">{ipoSteps}</span> halka arz adımı</span>
+          <ArrowRight className="ml-auto size-3.5 self-center text-muted-foreground" />
+        </Link>
+      )}
     </section>
   )
 }
