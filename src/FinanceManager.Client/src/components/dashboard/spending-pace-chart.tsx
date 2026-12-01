@@ -4,8 +4,8 @@ import { formatTRY, formatTRYCompact } from "@/lib/format"
 import type { SpendingCurvePoint } from "@/lib/types"
 
 const config = {
-  current: { label: "Bu ay", color: "var(--chart-1)" },
-  previous: { label: "Geçen ay", color: "var(--chart-7)" },
+  current: { label: "Bu ay", color: "var(--brand)" },
+  previous: { label: "Geçen ay", color: "var(--muted-foreground)" },
 } satisfies ChartConfig
 
 // Ay içi harcama temposu: bu ayın birikimli gideri, geçen ayın aynı günlerine göre nerede?
@@ -15,28 +15,21 @@ export function SpendingPaceChart({ curve, today }: { curve: SpendingCurvePoint[
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <LegendValue color="var(--chart-1)" label="Bu ay (bugüne kadar)" value={current} />
-        <LegendValue color="var(--chart-7)" label="Geçen ay (aynı gün)" value={previous} dashed />
+      <div className="mb-2 flex flex-wrap gap-x-6 gap-y-1 text-xs">
+        <LegendValue label="Bu ay, bugüne kadar" value={current} color="var(--brand)" />
+        <LegendValue label="Geçen ay, aynı gün" value={previous} color="var(--muted-foreground)" dashed />
       </div>
       <ChartContainer config={config} className="aspect-auto h-[220px] w-full">
         <AreaChart data={curve} margin={{ top: 20, right: 12, left: 4, bottom: 0 }}>
           <defs>
-            <linearGradient id="fill-current" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-current)" stopOpacity={0.4} />
-              <stop offset="100%" stopColor="var(--color-current)" stopOpacity={0} />
-            </linearGradient>
+            <pattern id="hatch-current" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="5" stroke="var(--brand)" strokeWidth="0.8" strokeOpacity="0.45" />
+            </pattern>
           </defs>
-          <CartesianGrid vertical={false} strokeDasharray="3 6" />
-          <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} interval={4} />
-          <YAxis tickLine={false} axisLine={false} width={64} tickFormatter={(v: number) => formatTRYCompact(v)} />
-          <ReferenceLine
-            x={today}
-            stroke="var(--color-current)"
-            strokeDasharray="2 4"
-            strokeOpacity={0.7}
-            label={{ value: "Bugün", position: "top", fill: "var(--muted-foreground)", fontSize: 11 }}
-          />
+          <CartesianGrid vertical={false} stroke="var(--rule)" strokeDasharray="1 3" />
+          <XAxis dataKey="day" tickLine={false} axisLine={{ stroke: "var(--ink)" }} tickMargin={8} interval={4} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
+          <YAxis tickLine={false} axisLine={false} width={60} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} tickFormatter={(v: number) => formatTRYCompact(v)} />
+          <ReferenceLine x={today} stroke="var(--ink)" strokeDasharray="1 3" label={{ value: "bugün", position: "top", fill: "var(--muted-foreground)", fontSize: 11, fontStyle: "italic" }} />
           <ChartTooltip
             content={
               <ChartTooltipContent
@@ -50,24 +43,21 @@ export function SpendingPaceChart({ curve, today }: { curve: SpendingCurvePoint[
               />
             }
           />
-          <Area dataKey="previous" type="monotone" stroke="var(--color-previous)" strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
-          <Area dataKey="current" type="monotone" stroke="var(--color-current)" strokeWidth={2.5} fill="url(#fill-current)" activeDot={{ r: 4 }} />
-          {/* Bugünün noktası: ay başında çizgi tek noktadan ibaretken de görünür olsun. */}
-          {current !== null && (
-            <ReferenceDot x={today} y={current} r={5} fill="var(--color-current)" stroke="var(--background)" strokeWidth={2} />
-          )}
+          <Area dataKey="previous" type="stepAfter" stroke="var(--muted-foreground)" strokeWidth={1.2} strokeDasharray="3 3" fill="none" />
+          <Area dataKey="current" type="stepAfter" stroke="var(--brand)" strokeWidth={2} fill="url(#hatch-current)" activeDot={{ r: 3.5 }} />
+          {current !== null && <ReferenceDot x={today} y={current} r={4} fill="var(--brand)" stroke="var(--background)" strokeWidth={2} />}
         </AreaChart>
       </ChartContainer>
     </div>
   )
 }
 
-function LegendValue({ color, label, value, dashed }: { color: string; label: string; value: number | null; dashed?: boolean }) {
+function LegendValue({ label, value, color, dashed }: { label: string; value: number | null; color: string; dashed?: boolean }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="h-0.5 w-4 rounded-full" style={{ background: dashed ? `repeating-linear-gradient(90deg, ${color} 0 3px, transparent 3px 6px)` : color }} />
+    <span className="inline-flex items-baseline gap-2">
+      <span className="inline-block w-4 translate-y-[-3px] border-t-2" style={{ borderColor: color, borderStyle: dashed ? "dashed" : "solid" }} />
       <span className="text-muted-foreground">{label}</span>
       <span className="font-mono tabular">{value === null ? "—" : formatTRY(value)}</span>
-    </div>
+    </span>
   )
 }

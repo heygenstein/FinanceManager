@@ -6,6 +6,17 @@ A personal finance dashboard for Turkish markets, built as a learning project. I
 
 The user interface is in Turkish.
 
+## Design: "Sabah Bülteni"
+
+The app looks like a personal morning newspaper, not a generic dashboard:
+
+- A masthead with an issue number (day of the year), a section menu and a "market wire" ticker
+- A **headline of the day** written from live market data with fixed sentence templates (no AI, nothing invented), plus a lead paragraph with a drop cap
+- Editorial typography: Fraunces for headlines, IBM Plex Sans for text, IBM Plex Mono for figures
+- No cards or shadows: columns are separated by thin, double and thick rules; lists use dot leaders
+- Print-style charts: solid ink for income, hatched bars for expenses, a single 100% strip for categories
+- Paper (day) and night editions
+
 ## Features
 
 - **Morning dashboard**
@@ -16,14 +27,13 @@ The user interface is in Turkish.
 - **Transactions**: grouped by day, filters (type, category, month, search), delete with undo
 - **Command palette** (`Ctrl K`) and shortcuts (`N` new expense, `G` new income)
 - **Sample data**: generates six months of realistic transactions and removes them without touching real ones
-- Dark and light themes
 
 ## Tech stack
 
 | Area     | Technology |
 | -------- | ---------- |
 | Backend  | .NET 10, ASP.NET Core Minimal APIs, EF Core 10, PostgreSQL 18 (Npgsql), Serilog |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui (Radix), TanStack Query, Recharts, Motion, NumberFlow, cmdk, Sonner |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui (Radix, restyled), TanStack Query, Recharts, Motion, NumberFlow, cmdk, Sonner; fonts: Fraunces, IBM Plex |
 | Tests    | xUnit (business rules, no database) |
 
 ## Architecture

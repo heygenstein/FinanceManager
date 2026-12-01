@@ -18,7 +18,7 @@ export function formatPrice(value: number, currency: string) {
 }
 
 export const formatPercent = (value: number, withSign = true) =>
-  `${withSign && value > 0 ? "+" : ""}${value.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+  `${withSign && value > 0 ? "+" : value < 0 ? "−" : ""}%${Math.abs(value).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export const percentChange = (current: number, previous: number) =>
   previous === 0 ? null : ((current - previous) / previous) * 100

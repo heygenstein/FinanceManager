@@ -1,23 +1,10 @@
-import { Trash2 } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { X } from "lucide-react"
 import { categoryStyle } from "@/lib/categories"
 import { formatShortDate, formatTRY } from "@/lib/format"
 import type { Transaction } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-export function CategoryIcon({ name, className }: { name: string; className?: string }) {
-  const style = categoryStyle(name)
-  return (
-    <span
-      className={cn("grid size-9 shrink-0 place-items-center rounded-xl", className)}
-      style={{ background: `color-mix(in oklch, ${style.color} 14%, transparent)`, color: style.color }}
-    >
-      <style.icon className="size-4" />
-    </span>
-  )
-}
-
+// Defter satırı: açıklama ........ tutar. Kategori küçük büyük harfle, renk sadece küçük bir kare.
 export function TransactionRow({
   transaction: t,
   showDate,
@@ -28,37 +15,32 @@ export function TransactionRow({
   onDelete?: (t: Transaction) => void
 }) {
   const income = t.type === "Income"
+  const style = categoryStyle(t.categoryName)
+
   return (
-    <div className="group flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-muted/40">
-      <CategoryIcon name={t.categoryName} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-sm font-medium">{t.description}</span>
-          {t.isSample && (
-            <Badge variant="outline" className="h-4.5 px-1.5 text-[10px] font-normal text-muted-foreground">
-              örnek
-            </Badge>
-          )}
-        </div>
-        <div className="text-xs text-muted-foreground">
+    <div className="group flex items-baseline gap-0 py-2">
+      <span className="mr-2.5 inline-block size-2 shrink-0 translate-y-[-1px]" style={{ background: style.color }} />
+      <div className="min-w-0">
+        <span className="text-[15px]">{t.description}</span>
+        <span className="kicker ml-2 text-[10px] text-muted-foreground">
           {t.categoryName}
           {showDate && <> · {formatShortDate(t.date)}</>}
-        </div>
+          {t.isSample && <> · örnek</>}
+        </span>
       </div>
-      <div className={cn("font-mono text-sm font-medium tabular", income ? "text-positive" : "text-foreground")}>
+      <span className="dot-leader" />
+      <span className={cn("font-mono tabular", income ? "text-positive" : "")}>
         {income ? "+" : "−"}
         {formatTRY(t.amount)}
-      </div>
+      </span>
       {onDelete && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
+        <button
           aria-label="Sil"
           onClick={() => onDelete(t)}
-          className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-negative focus-visible:opacity-100"
+          className="ml-2 self-center text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-negative focus-visible:opacity-100"
         >
-          <Trash2 />
-        </Button>
+          <X className="size-3.5" />
+        </button>
       )}
     </div>
   )

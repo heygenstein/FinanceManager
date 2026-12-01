@@ -1,100 +1,74 @@
 import { motion } from "motion/react"
 import { useState } from "react"
-import { Cell, Label, Pie, PieChart } from "recharts"
-import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { categoryStyle } from "@/lib/categories"
-import { formatTRY, formatTRYCompact } from "@/lib/format"
+import { formatTRY } from "@/lib/format"
 import type { CategoryTotal } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-// Bu ayın giderlerinin kategorilere dağılımı: halka grafik + oran çubuklu liste.
+// Bu ayın giderleri: halka grafik yerine gazete usulü tek bir %100 şerit ve noktalı çizgili döküm.
 export function CategoryBreakdown({ categories }: { categories: CategoryTotal[] }) {
   const [active, setActive] = useState<number | null>(null)
   const total = categories.reduce((sum, c) => sum + c.total, 0)
-  const config = Object.fromEntries(
-    categories.map((c) => [c.categoryName, { label: c.categoryName, color: categoryStyle(c.categoryName).color }]),
-  ) satisfies ChartConfig
 
-  if (categories.length === 0)
-    return <div className="grid h-[240px] place-items-center text-sm text-muted-foreground">Bu ay henüz gider yok.</div>
-
-  const shown = active === null ? null : categories[active]
+  if (categories.length === 0) return <p className="deck py-10 text-center text-muted-foreground">Bu ay henüz gider yok.</p>
 
   return (
-    <div className="grid items-center gap-6 sm:grid-cols-[200px_1fr]">
-      <ChartContainer config={config} className="mx-auto aspect-square h-[200px]">
-        <PieChart>
-          <Pie
-            data={categories}
-            dataKey="total"
-            nameKey="categoryName"
-            innerRadius={66}
-            outerRadius={92}
-            paddingAngle={2}
-            cornerRadius={4}
-            strokeWidth={0}
-            onMouseEnter={(_, index) => setActive(index)}
-            onMouseLeave={() => setActive(null)}
-          >
-            {categories.map((c, i) => (
-              <Cell
-                key={c.categoryId}
-                fill={categoryStyle(c.categoryName).color}
-                opacity={active === null || active === i ? 1 : 0.35}
-                style={{ transition: "opacity 200ms" }}
-              />
-            ))}
-            <Label
-              content={({ viewBox }) => {
-                if (!viewBox || !("cx" in viewBox)) return null
-                const { cx, cy } = viewBox as { cx: number; cy: number }
-                return (
-                  <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle">
-                    <tspan x={cx} y={cy - 8} className="fill-muted-foreground text-xs">
-                      {shown ? shown.categoryName : "Toplam"}
-                    </tspan>
-                    <tspan x={cx} y={cy + 12} className="fill-foreground font-mono text-base font-semibold">
-                      {formatTRYCompact(shown ? shown.total : total)}
-                    </tspan>
-                  </text>
-                )
+    <div>
+      {/* %100 şerit: her kategori kendi tonu ve tarama yönüyle */}
+      <div className="flex h-9 w-full border border-ink/70">
+        {categories.map((c, i) => {
+          const share = (c.total / total) * 100
+          const color = categoryStyle(c.categoryName).color
+          return (
+            <motion.div
+              key={c.categoryId}
+              onMouseEnter={() => setActive(i)}
+              onMouseLeave={() => setActive(null)}
+              className={cn("h-full border-r border-background last:border-r-0 transition-opacity", active !== null && active !== i && "opacity-30")}
+              style={{
+                background: `repeating-linear-gradient(${i % 2 === 0 ? 135 : 45}deg, ${color} 0 2px, color-mix(in oklch, ${color} 25%, transparent) 2px 5px)`,
               }}
+              initial={{ width: 0 }}
+              animate={{ width: `${share}%` }}
+              transition={{ duration: 0.9, delay: i * 0.05, ease: "easeOut" }}
+              title={`${c.categoryName}: ${formatTRY(c.total)}`}
             />
-          </Pie>
-        </PieChart>
-      </ChartContainer>
+          )
+        })}
+      </div>
 
-      <ul className="space-y-3">
+      <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
+        <span>%0</span>
+        <span>%50</span>
+        <span>%100</span>
+      </div>
+
+      <ul className="mt-4">
         {categories.map((c, i) => {
           const style = categoryStyle(c.categoryName)
-          const share = total === 0 ? 0 : (c.total / total) * 100
+          const share = (c.total / total) * 100
           return (
             <li
               key={c.categoryId}
               onMouseEnter={() => setActive(i)}
               onMouseLeave={() => setActive(null)}
-              className={cn("transition-opacity", active !== null && active !== i && "opacity-50")}
+              className={cn("flex items-baseline py-1.5 text-sm transition-opacity", active !== null && active !== i && "opacity-40")}
             >
-              <div className="mb-1 flex items-center gap-2 text-sm">
-                <span className="grid size-6 place-items-center rounded-md" style={{ background: `color-mix(in oklch, ${style.color} 16%, transparent)`, color: style.color }}>
-                  <style.icon className="size-3.5" />
-                </span>
-                <span className="flex-1">{c.categoryName}</span>
-                <span className="font-mono text-xs tabular text-muted-foreground">%{share.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}</span>
-                <span className="w-24 text-right font-mono tabular">{formatTRY(c.total)}</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <motion.div
-                  className="h-full rounded-full"
-                  style={{ background: style.color }}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${share}%` }}
-                  transition={{ duration: 0.8, delay: 0.1 + i * 0.05, ease: "easeOut" }}
-                />
-              </div>
+              <span className="mr-2 inline-block size-2.5 translate-y-px" style={{ background: style.color }} />
+              <span>{c.categoryName}</span>
+              <span className="dot-leader" />
+              <span className="w-14 text-right font-mono text-xs tabular text-muted-foreground">
+                %{share.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}
+              </span>
+              <span className="w-28 text-right font-mono tabular">{formatTRY(c.total)}</span>
             </li>
           )
         })}
+        <li className="mt-1 flex items-baseline border-t border-ink pt-2 text-sm font-semibold">
+          <span>Toplam</span>
+          <span className="dot-leader" />
+          <span className="w-28 text-right font-mono tabular">{formatTRY(total)}</span>
+        </li>
       </ul>
     </div>
   )

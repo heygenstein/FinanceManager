@@ -1,28 +1,15 @@
-import { Bell, Building2, CandlestickChart, LayoutDashboard, Newspaper, ReceiptText, type LucideIcon } from "lucide-react"
-
+// Gazete bölümleri. "phase": henüz yapılmadıysa hangi fazda geleceği.
 export interface NavItem {
   title: string
   href: string
-  icon: LucideIcon
-  phase?: string // henüz yapılmadıysa hangi fazda geleceği
+  phase?: string
 }
 
-export const navSections: { title: string; items: NavItem[] }[] = [
-  {
-    title: "Genel",
-    items: [{ title: "Sabah Paneli", href: "/", icon: LayoutDashboard }],
-  },
-  {
-    title: "Kişisel Finans",
-    items: [{ title: "Gelir ve Giderler", href: "/islemler", icon: ReceiptText }],
-  },
-  {
-    title: "Piyasalar",
-    items: [
-      { title: "Piyasa Takibi", href: "#", icon: CandlestickChart, phase: "Faz 1" },
-      { title: "KAP ve Haberler", href: "#", icon: Newspaper, phase: "Faz 2" },
-      { title: "Halka Arz", href: "#", icon: Building2, phase: "Faz 3" },
-      { title: "Bildirimler", href: "#", icon: Bell, phase: "Faz 4" },
-    ],
-  },
+export const navItems: NavItem[] = [
+  { title: "Ön Sayfa", href: "/" },
+  { title: "Hesap Defteri", href: "/islemler" },
+  { title: "Piyasalar", href: "#", phase: "Faz 1" },
+  { title: "KAP ve Haberler", href: "#", phase: "Faz 2" },
+  { title: "Halka Arz", href: "#", phase: "Faz 3" },
+  { title: "Alarmlar", href: "#", phase: "Faz 4" },
 ]
