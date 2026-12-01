@@ -9,7 +9,7 @@ export const navItems: NavItem[] = [
   { title: "Ön Sayfa", href: "/" },
   { title: "Hesap Defteri", href: "/islemler" },
   { title: "Piyasalar", href: "/piyasalar" },
-  { title: "KAP ve Haberler", href: "#", phase: "Faz 2" },
+  { title: "KAP ve Haberler", href: "/haberler" },
   { title: "Halka Arz", href: "#", phase: "Faz 3" },
   { title: "Alarmlar", href: "#", phase: "Faz 4" },
 ]

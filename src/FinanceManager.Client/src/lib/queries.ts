@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { api } from "./api"
-import type { ChartRange, CreateTransaction, Transaction, WatchlistEntry } from "./types"
+import type { ChartRange, CreateTransaction, DisclosureScope, Transaction, WatchlistEntry } from "./types"
 
 // TanStack Query: sunucu verisini önbellekler, arka planda tazeler, yükleniyor/hata durumlarını yönetir.
 // Bir kayıt değişince ilgili sorguları "geçersiz" sayarız (invalidate); ekranlar kendiliğinden yenilenir.
@@ -170,3 +170,16 @@ export function useRefreshDataSource() {
     onError: (error) => toast.error(error.message),
   })
 }
+
+// --- KAP ve haberler ---
+
+export const useDisclosures = (scope: DisclosureScope, days: number) =>
+  useQuery({
+    queryKey: ["disclosures", scope, days],
+    queryFn: () => api.disclosures(scope, days),
+    refetchInterval: 2 * 60_000,
+    placeholderData: (previous) => previous,
+  })
+
+export const useNews = (limit = 60) =>
+  useQuery({ queryKey: ["news", limit], queryFn: () => api.news(limit), refetchInterval: 5 * 60_000 })

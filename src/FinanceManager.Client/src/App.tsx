@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DashboardPage } from "@/pages/dashboard-page"
 import { MarketsPage } from "@/pages/markets-page"
+import { NewsPage } from "@/pages/news-page"
 import { TransactionsPage } from "@/pages/transactions-page"
 
 const queryClient = new QueryClient({
@@ -31,6 +32,7 @@ export default function App() {
                   <Route index element={<DashboardPage />} />
                   <Route path="islemler" element={<TransactionsPage />} />
                   <Route path="piyasalar" element={<MarketsPage />} />
+                  <Route path="haberler" element={<NewsPage />} />
                 </Route>
               </Routes>
             </AppActionsProvider>

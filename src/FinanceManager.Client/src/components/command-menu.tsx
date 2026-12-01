@@ -1,4 +1,4 @@
-import { CandlestickChart, Database, LayoutDashboard, Moon, ReceiptText, Sun, Trash2, TrendingDown, TrendingUp } from "lucide-react"
+import { CandlestickChart, Database, LayoutDashboard, Moon, Newspaper, ReceiptText, Sun, Trash2, TrendingDown, TrendingUp } from "lucide-react"
 import { useTheme } from "next-themes"
 import { useNavigate } from "react-router"
 import { useAppActions } from "@/components/layout/app-actions"
@@ -57,6 +57,9 @@ export function CommandMenu() {
           </CommandItem>
           <CommandItem onSelect={() => run(() => navigate("/piyasalar"))}>
             <CandlestickChart /> Piyasalar ve takip listesi
+          </CommandItem>
+          <CommandItem onSelect={() => run(() => navigate("/haberler"))}>
+            <Newspaper /> KAP ve haberler
           </CommandItem>
         </CommandGroup>
 

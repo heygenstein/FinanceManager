@@ -30,7 +30,12 @@ The app looks like a personal morning newspaper, not a generic dashboard:
   - Price chart from stored daily closes (1 month to 5 years)
   - TCMB indicative exchange rates with daily change
   - Data source status: last successful fetch per source, a stale-data warning in the masthead and a "refresh now" button
-- **Background jobs** (Hangfire): price history every 30 minutes during the session and twice a day; TCMB rates after 15:40 on weekdays. On startup, data missed while the PC was off is fetched.
+- **KAP and news** ("Gündem")
+  - KAP disclosures, classified as important, normal or noise by subject (circuit-breaker notices and form updates are hidden by default)
+  - Filters: important, my watchlist, all; last 1, 3 or 7 days. Watchlist companies are marked
+  - Economy headline wire from AA, Bloomberg HT, TRT Haber and Dünya: headline, source, time and link only. Headlines that mention a watchlist company are tagged
+  - The front page shows today's important disclosures and the latest headlines
+- **Background jobs** (Hangfire): price history every 30 minutes during the session and twice a day; TCMB rates after 15:40 on weekdays; KAP every 5 minutes (07:00-24:00); news feeds every 15 minutes. On startup, data missed while the PC was off is fetched.
 - **Transactions**: grouped by day, filters (type, category, month, search), delete with undo
 - **Command palette** (`Ctrl K`) and shortcuts (`N` new expense, `G` new income)
 - **Sample data**: generates six months of realistic transactions and removes them without touching real ones
@@ -120,6 +125,8 @@ dotnet ef migrations add <Name> --project src/FinanceManager.Infrastructure --st
 | Market overview, watchlist quotes | Yahoo Finance chart endpoint | Unofficial and free, personal use only. BIST and futures are about 15 minutes delayed. Cached for 60 seconds per symbol. |
 | Daily price history | Yahoo Finance chart endpoint | Stored in PostgreSQL; fetched incrementally (only the missing days). |
 | Instrument search | Yahoo Finance search endpoint | Unofficial; cached for 10 minutes. |
+| KAP disclosures | KAP website search endpoint (`kap.org.tr/tr/api/disclosure/members/byCriteria`) | Unofficial, personal low-frequency use. Commercial use needs MKK's licensed KAP data service. |
+| Economy headlines | RSS: AA, Bloomberg HT, TRT Haber, Dünya | Only headline, link and time are stored (kept for 14 days). |
 | Exchange rates | TCMB (`tcmb.gov.tr/kurlar/yyyyMM/ddMMyyyy.xml`) | Official and free. Published around 15:30 on business days. |
 | Gram gold | Calculated | Gold (USD/oz) × USD/TRY ÷ 31.1035 |
 
@@ -128,7 +135,7 @@ dotnet ef migrations add <Name> --project src/FinanceManager.Infrastructure --st
 - [x] Phase 0: layered architecture, DI, PostgreSQL, unit tests
 - [x] React UI: morning dashboard, transactions, command palette, market overview
 - [x] Phase 1: Market data stored in the database, background jobs (Hangfire), watchlist, TCMB rates
-- [ ] Phase 2: KAP disclosures and news
+- [x] Phase 2: KAP disclosures and news
 - [ ] Phase 3: IPO tracking
 - [ ] Phase 4: Alert rules and Telegram notifications
 - [ ] Phase 5: Signals (volume anomalies, 52-week highs, RSI) and detailed charts

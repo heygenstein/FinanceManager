@@ -140,3 +140,26 @@ export interface DataSourceStatus {
   lastItemCount: number
   isStale: boolean
 }
+
+export type DisclosureScope = "watchlist" | "important" | "all"
+export type DisclosureImportance = "Noise" | "Normal" | "Important"
+
+export interface DisclosureView {
+  id: number
+  publishedAt: string
+  company: string
+  stockCodes: string[]
+  subject: string
+  summary: string | null
+  importance: DisclosureImportance
+  url: string
+  isWatchlisted: boolean
+}
+
+export interface NewsView {
+  id: number
+  source: string
+  title: string
+  url: string
+  publishedAt: string
+}

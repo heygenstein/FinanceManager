@@ -11,13 +11,15 @@ import { SectionHeader } from "@/components/dashboard/section-header"
 import { SpendingPaceChart } from "@/components/dashboard/spending-pace-chart"
 import { useAppActions } from "@/components/layout/app-actions"
 import { QuoteLine } from "@/components/market/quote-card"
+import { DisclosureList } from "@/components/news/disclosure-list"
+import { NewsWire } from "@/components/news/news-wire"
 import { TransactionRow } from "@/components/transactions/transaction-row"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatTime } from "@/lib/format"
 import { buildDeck, buildHeadline, buildMarketParagraph } from "@/lib/headline"
 import { isBistOpen } from "@/lib/market"
-import { useMarket, useOverview, useSampleData, useTransactions, useWatchlist } from "@/lib/queries"
+import { useDisclosures, useMarket, useNews, useOverview, useSampleData, useTransactions, useWatchlist } from "@/lib/queries"
 import type { Overview } from "@/lib/types"
 
 export function DashboardPage() {
@@ -29,6 +31,7 @@ export function DashboardPage() {
     <div className="space-y-14">
       <FrontPage overview={overview} today={today} now={now} />
       <MarketSection />
+      <AgendaSection />
 
       <section>
         <SectionHeader
@@ -104,6 +107,36 @@ function FrontPage({ overview, today, now }: { overview?: Overview; today: numbe
         <WatchlistMini />
       </aside>
     </div>
+  )
+}
+
+// Gündem: son önemli KAP bildirimleri ve haber bandından seçmeler.
+function AgendaSection() {
+  const { data: disclosures } = useDisclosures("important", 1)
+  const { data: news } = useNews(10)
+
+  return (
+    <section>
+      <SectionHeader
+        kicker="Gündem"
+        title="KAP'tan ve haber bandından"
+        action={
+          <Link to="/haberler" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            Tüm gündem <ArrowRight className="size-3.5" />
+          </Link>
+        }
+      />
+      <div className="grid gap-10 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-rule">
+        <div className="lg:col-span-7 lg:pr-8">
+          <div className="kicker mb-1 text-muted-foreground">Önemli bildirimler · bugün</div>
+          {disclosures ? <DisclosureList items={disclosures.slice(0, 7)} compact /> : <Skeleton className="h-64" />}
+        </div>
+        <div className="lg:col-span-5 lg:pl-8">
+          <div className="kicker mb-1 text-muted-foreground">Haber bandı</div>
+          {news ? <NewsWire items={news.slice(0, 8)} /> : <Skeleton className="h-64" />}
+        </div>
+      </div>
+    </section>
   )
 }
 
