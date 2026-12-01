@@ -1,4 +1,5 @@
 using FinanceManager.Domain.Market;
+using FinanceManager.Domain.News;
 using FinanceManager.Domain.PersonalFinance;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,6 +23,10 @@ public class FinanceDbContext(DbContextOptions<FinanceDbContext> options) : DbCo
     public DbSet<WatchlistItem> WatchlistItems => Set<WatchlistItem>();
     public DbSet<TcmbRate> TcmbRates => Set<TcmbRate>();
     public DbSet<DataSourceRun> DataSourceRuns => Set<DataSourceRun>();
+
+    // KAP ve haberler
+    public DbSet<Disclosure> Disclosures => Set<Disclosure>();
+    public DbSet<NewsArticle> NewsArticles => Set<NewsArticle>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

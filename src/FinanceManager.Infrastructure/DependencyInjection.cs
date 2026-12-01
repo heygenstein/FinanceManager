@@ -1,6 +1,8 @@
 using FinanceManager.Application.Market;
+using FinanceManager.Application.News;
 using FinanceManager.Application.PersonalFinance;
 using FinanceManager.Infrastructure.Market;
+using FinanceManager.Infrastructure.News;
 using FinanceManager.Infrastructure.PersonalFinance;
 using FinanceManager.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -48,6 +50,21 @@ public static class DependencyInjection
         services.AddScoped<IPriceHistoryRepository, PriceHistoryRepository>();
         services.AddScoped<ITcmbRateRepository, TcmbRateRepository>();
         services.AddScoped<IDataSourceRunRepository, DataSourceRunRepository>();
+
+        // KAP ve haberler
+        services.AddHttpClient<IDisclosureSource, KapClient>(http =>
+        {
+            http.BaseAddress = new Uri("https://www.kap.org.tr/");
+            http.Timeout = TimeSpan.FromSeconds(30);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+        });
+        services.AddHttpClient<INewsFeedSource, RssClient>(http =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(15);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+        });
+        services.AddScoped<IDisclosureRepository, DisclosureRepository>();
+        services.AddScoped<INewsRepository, NewsRepository>();
 
         return services;
     }

@@ -1,4 +1,5 @@
 using FinanceManager.Application.Market;
+using FinanceManager.Application.News;
 using FinanceManager.Application.PersonalFinance;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,6 +24,11 @@ public static class DependencyInjection
         services.AddScoped<WatchlistService>();
         services.AddScoped<TcmbRatesService>();
         services.AddScoped<MarketJobs>();
+
+        // KAP ve haberler
+        services.AddScoped<DisclosureService>();
+        services.AddScoped<NewsService>();
+        services.AddScoped<NewsJobs>();
 
         return services;
     }

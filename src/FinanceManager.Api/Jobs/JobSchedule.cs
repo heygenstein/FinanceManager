@@ -1,4 +1,5 @@
 using FinanceManager.Application.Market;
+using FinanceManager.Application.News;
 using Hangfire;
 
 namespace FinanceManager.Api.Jobs;
@@ -24,10 +25,20 @@ public static class JobSchedule
         recurring.AddOrUpdate<MarketJobs>("tcmb-rates",
             jobs => jobs.SyncTcmbRatesAsync(CancellationToken.None), "40 15-17 * * 1-5", options);
 
+        // KAP: 07:00-23:55 arası 5 dakikada bir (gece bildirim çok az, sabah ilk açılışta zaten tamamlanır).
+        recurring.AddOrUpdate<NewsJobs>("kap-disclosures",
+            jobs => jobs.SyncDisclosuresAsync(CancellationToken.None), "*/5 7-23 * * *", options);
+
+        // Haber akışları: 15 dakikada bir.
+        recurring.AddOrUpdate<NewsJobs>("news-feeds",
+            jobs => jobs.SyncNewsAsync(CancellationToken.None), "*/15 * * * *", options);
+
         // Açılışta bir kez: bilgisayar kapalıyken kaçırılan veriyi tamamla. İşler artımlı olduğu için
         // veri zaten günceldeyse birkaç saniyede biter.
         Enqueue(background, DataSources.PriceHistory);
         Enqueue(background, DataSources.Tcmb);
+        Enqueue(background, DataSources.Kap);
+        Enqueue(background, DataSources.News);
     }
 
     // "Şimdi güncelle" düğmesi de bunu kullanır. Bilinmeyen kaynak için false.
@@ -40,6 +51,12 @@ public static class JobSchedule
                 return true;
             case DataSources.Tcmb:
                 background.Enqueue<MarketJobs>(jobs => jobs.SyncTcmbRatesAsync(CancellationToken.None));
+                return true;
+            case DataSources.Kap:
+                background.Enqueue<NewsJobs>(jobs => jobs.SyncDisclosuresAsync(CancellationToken.None));
+                return true;
+            case DataSources.News:
+                background.Enqueue<NewsJobs>(jobs => jobs.SyncNewsAsync(CancellationToken.None));
                 return true;
             default:
                 return false;

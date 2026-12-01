@@ -1,0 +1,63 @@
+using FinanceManager.Domain.News;
+
+namespace FinanceManager.Application.News;
+
+// Kaynaklar (Infrastructure uygular)
+public interface IDisclosureSource
+{
+    // O günün tüm KAP bildirimleri.
+    Task<IReadOnlyList<Disclosure>> GetByDateAsync(DateOnly date, CancellationToken cancellationToken = default);
+}
+
+// SectionPaths: akış karışık içerik veriyorsa (gündem, spor...) yalnızca bu yollarla başlayan haberler alınır.
+public record NewsFeed(string Source, string Url, IReadOnlyList<string>? SectionPaths = null)
+{
+    public bool Accepts(string articleUrl)
+        => SectionPaths is null
+           || (Uri.TryCreate(articleUrl, UriKind.Absolute, out var uri)
+               && SectionPaths.Any(p => uri.AbsolutePath.StartsWith(p, StringComparison.OrdinalIgnoreCase)));
+}
+
+public interface INewsFeedSource
+{
+    Task<IReadOnlyList<NewsArticle>> GetAsync(NewsFeed feed, CancellationToken cancellationToken = default);
+}
+
+// Depolar (Infrastructure uygular)
+public interface IDisclosureRepository
+{
+    Task<DateTimeOffset?> GetLatestPublishedAtAsync(CancellationToken cancellationToken = default);
+
+    // Yalnızca yeni olanları ekler (Id zaten varsa atlar). Eklenen sayısını döner.
+    Task<int> AddNewAsync(IReadOnlyList<Disclosure> disclosures, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Disclosure>> GetSinceAsync(DateTimeOffset since, DisclosureImportance minimum, CancellationToken cancellationToken = default);
+}
+
+public interface INewsRepository
+{
+    Task<int> AddNewAsync(IReadOnlyList<NewsArticle> articles, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<NewsArticle>> GetLatestAsync(int limit, CancellationToken cancellationToken = default);
+    Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff, CancellationToken cancellationToken = default);
+}
+
+// Arayüze giden şekiller
+public enum DisclosureScope
+{
+    Watchlist,   // sadece takip listemdeki şirketler
+    Important,   // önemli olanlar (+ takip listemdekilerin hepsi)
+    All          // gürültü dahil her şey
+}
+
+public record DisclosureView(
+    long Id,
+    DateTimeOffset PublishedAt,
+    string Company,
+    IReadOnlyList<string> StockCodes,
+    string Subject,
+    string? Summary,
+    DisclosureImportance Importance,
+    string Url,
+    bool IsWatchlisted);
+
+public record NewsView(long Id, string Source, string Title, string Url, DateTimeOffset PublishedAt);

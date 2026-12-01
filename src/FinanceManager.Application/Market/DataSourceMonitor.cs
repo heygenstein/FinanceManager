@@ -7,6 +7,8 @@ public static class DataSources
 {
     public const string PriceHistory = "price-history";
     public const string Tcmb = "tcmb";
+    public const string Kap = "kap";
+    public const string News = "news";
 }
 
 // Her veri çekme işini kaydeder (ne zaman başladı, bitti mi, kaç kayıt geldi, hata var mı)
@@ -19,6 +21,8 @@ public class DataSourceMonitor(IDataSourceRunRepository runs, TimeProvider time,
         (DataSources.PriceHistory, "Fiyat geçmişi", "Takip listesindeki araçların günlük kapanışları (Yahoo Finance)", TimeSpan.FromHours(26)),
         // TCMB hafta sonu ve resmî tatillerde bülten yayımlamaz; 4 gün tolerans.
         (DataSources.Tcmb, "TCMB gösterge kurları", "Merkez Bankası'nın her iş günü ~15:30'da yayımladığı kurlar", TimeSpan.FromDays(4)),
+        (DataSources.Kap, "KAP bildirimleri", "Kamuyu Aydınlatma Platformu'ndaki şirket açıklamaları", TimeSpan.FromHours(2)),
+        (DataSources.News, "Ekonomi haberleri", "AA, Bloomberg HT, TRT Haber ve Dünya RSS akışları", TimeSpan.FromHours(2)),
     ];
 
     public async Task<int> RunAsync(string source, Func<CancellationToken, Task<int>> work, CancellationToken cancellationToken = default)
