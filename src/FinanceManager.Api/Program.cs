@@ -2,8 +2,11 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using FinanceManager.Api;
 using FinanceManager.Api.Endpoints;
+using FinanceManager.Api.Jobs;
 using FinanceManager.Application;
 using FinanceManager.Infrastructure;
+using Hangfire;
+using Hangfire.PostgreSql;
 using Serilog;
 
 // Uygulama ayağa kalkmadan önce oluşan hataları da yakalayabilmek için geçici (bootstrap) logger.
@@ -34,6 +37,17 @@ try
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
 
+    // Hangfire: zamanlanmış/arka plan işleri. İş kuyruğu ve geçmişi aynı PostgreSQL'de, "hangfire" şemasında tutulur;
+    // uygulama kapanıp açılsa da işler kaybolmaz. Panel: http://localhost:5104/hangfire (yalnızca bu bilgisayardan).
+    builder.Services.AddHangfire(config => config
+        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+        .UseSimpleAssemblyNameTypeSerializer()
+        .UseRecommendedSerializerSettings()
+        .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(builder.Configuration.GetConnectionString("FinanceDb"))));
+    builder.Services.AddHangfireServer(options => options.WorkerCount = 2);
+    // Başarısız iş en fazla 3 kez (artan aralıklarla) yeniden denensin.
+    GlobalJobFilters.Filters.Add(new AutomaticRetryAttribute { Attempts = 3 });
+
     // Enum'lar JSON'da sayı değil metin olarak gitsin: "Expense" (TypeScript tarafında okunaklı).
     builder.Services.ConfigureHttpJsonOptions(options =>
         options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -47,6 +61,7 @@ try
 
     // Bekleyen migration'ları uygula: uygulama her açılışta veritabanını güncel şemaya getirir.
     await app.Services.ApplyMigrationsAsync();
+    app.Services.ScheduleMarketJobs();
 
     // Sıra önemli: istek logu en dışta olmalı ki hata işlendikten SONRAKİ gerçek durum kodunu (400/500) görsün.
     app.UseSerilogRequestLogging();
@@ -58,6 +73,8 @@ try
     var api = app.MapGroup("/api");
     api.MapPersonalFinanceEndpoints();
     api.MapMarketEndpoints();
+
+    app.MapHangfireDashboard("/hangfire", new DashboardOptions { DashboardTitle = "FinanceManager · İşler" });
 
     // React uygulamasının derlenmiş hali (npm run build -> wwwroot) buradan sunulur.
     // /api ile başlamayan her adres index.html'e düşer; sayfa yönlendirmesini React Router yapar.

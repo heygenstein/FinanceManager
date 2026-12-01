@@ -1,4 +1,5 @@
 using FinanceManager.Application.Market;
+using FinanceManager.Domain.Market;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
@@ -61,11 +62,37 @@ public class YahooMarketDataProvider(
         return quotes;
     }
 
+    public async Task<MarketQuote?> GetQuoteAsync(string symbol, string name, MarketAssetClass assetClass, CancellationToken cancellationToken = default)
+    {
+        var chart = await TryGetChartAsync(symbol, cancellationToken);
+        var isDelayed = symbol.EndsWith(".IS", StringComparison.OrdinalIgnoreCase) || symbol.EndsWith("=F", StringComparison.OrdinalIgnoreCase);
+        return chart is null ? null : ToQuote(symbol, name, assetClass, isDelayed, chart);
+    }
+
+    public Task<DailyHistory?> GetDailyHistoryAsync(string symbol, HistoryRange range, CancellationToken cancellationToken = default)
+        => client.GetDailyHistoryAsync(symbol, range, cancellationToken);
+
+    public async Task<IReadOnlyList<InstrumentInfo>> SearchAsync(string query, CancellationToken cancellationToken = default)
+    {
+        // Aynı aramayı 10 dakika önbellekle (yazarken her tuşta istek gitmesin diye arayüz de bekletiyor).
+        var key = $"market:search:{query.Trim().ToLowerInvariant()}";
+        if (cache.TryGetValue(key, out IReadOnlyList<InstrumentInfo>? cached) && cached is not null) return cached;
+
+        var results = await client.SearchAsync(query, cancellationToken);
+        cache.Set(key, results, TimeSpan.FromMinutes(10));
+        return results;
+    }
+
+    // Sembol başına 60 sn önbellek. Başarısız sonuç önbelleğe alınmaz; bir sonraki istekte yeniden denenir.
     private async Task<YahooChart?> TryGetChartAsync(string symbol, CancellationToken cancellationToken)
     {
+        var key = $"market:chart:{symbol}";
+        if (cache.TryGetValue(key, out YahooChart? cached)) return cached;
         try
         {
-            return await client.GetIntradayChartAsync(symbol, cancellationToken);
+            var chart = await client.GetIntradayChartAsync(symbol, cancellationToken);
+            cache.Set(key, chart, CacheDuration);
+            return chart;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

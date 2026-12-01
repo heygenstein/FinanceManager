@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FinanceManager.Application\FinanceManager.Application.csproj" />
+    <ProjectReference Include="..\..\src\FinanceManager.Domain\FinanceManager.Domain.csproj" />
   </ItemGroup>
 
 </Project>

@@ -7,5 +7,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FinanceManager.Application.Tests/FinanceManager.Application.Tests.csproj" />
+    <Project Path="tests/FinanceManager.Infrastructure.Tests/FinanceManager.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

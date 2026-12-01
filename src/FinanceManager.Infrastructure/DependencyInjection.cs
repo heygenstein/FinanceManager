@@ -38,6 +38,17 @@ public static class DependencyInjection
         });
         services.AddScoped<IMarketDataProvider, YahooMarketDataProvider>();
 
+        services.AddHttpClient<ITcmbRatesSource, TcmbRatesClient>(http =>
+        {
+            http.BaseAddress = new Uri("https://www.tcmb.gov.tr/kurlar/");
+            http.Timeout = TimeSpan.FromSeconds(15);
+        });
+
+        services.AddScoped<IInstrumentRepository, InstrumentRepository>();
+        services.AddScoped<IPriceHistoryRepository, PriceHistoryRepository>();
+        services.AddScoped<ITcmbRateRepository, TcmbRateRepository>();
+        services.AddScoped<IDataSourceRunRepository, DataSourceRunRepository>();
+
         return services;
     }
 
