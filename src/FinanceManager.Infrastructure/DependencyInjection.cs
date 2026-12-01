@@ -1,0 +1,39 @@
+using FinanceManager.Application.PersonalFinance;
+using FinanceManager.Infrastructure.PersonalFinance;
+using FinanceManager.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FinanceManager.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Bağlantı dizesi koddan çıktı: appsettings.json + user-secrets (şifre) birleşiminden gelir.
+        var connectionString = configuration.GetConnectionString("FinanceDb")
+            ?? throw new InvalidOperationException(
+                "ConnectionStrings:FinanceDb ayarı bulunamadı. README içindeki kurulum adımlarına bakın.");
+
+        services.AddDbContextFactory<FinanceDbContext>(options => options
+            .UseNpgsql(connectionString)
+            // PostgreSQL geleneği: tablo/sütun adları küçük harf ve alt çizgili (category_id).
+            // Böylece SQL yazarken "CategoryId" gibi tırnaklı adlarla uğraşmayız.
+            .UseSnakeCaseNamingConvention());
+
+        // Arayüz -> somut sınıf eşlemesi. Application sadece arayüzü bilir.
+        services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+
+        return services;
+    }
+
+    // Uygulama açılırken bekleyen migration'ları uygular (tablo yoksa oluşturur, şema eskiyse günceller).
+    public static async Task ApplyMigrationsAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        var dbFactory = services.GetRequiredService<IDbContextFactory<FinanceDbContext>>();
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        await db.Database.MigrateAsync(cancellationToken);
+    }
+}
