@@ -1,3 +1,4 @@
+using FinanceManager.Application.Ipo;
 using FinanceManager.Application.Market;
 using FinanceManager.Application.News;
 using Hangfire;
@@ -33,12 +34,17 @@ public static class JobSchedule
         recurring.AddOrUpdate<NewsJobs>("news-feeds",
             jobs => jobs.SyncNewsAsync(CancellationToken.None), "*/15 * * * *", options);
 
+        // SPK halka arz: hafta içi 09:00, 13:00 ve 18:30 (bültenler genelde akşam yayımlanır).
+        recurring.AddOrUpdate<IpoJobs>("spk-ipo", jobs => jobs.SyncAsync(CancellationToken.None), "0 9,13 * * 1-5", options);
+        recurring.AddOrUpdate<IpoJobs>("spk-ipo-evening", jobs => jobs.SyncAsync(CancellationToken.None), "30 18,21 * * 1-5", options);
+
         // Açılışta bir kez: bilgisayar kapalıyken kaçırılan veriyi tamamla. İşler artımlı olduğu için
         // veri zaten günceldeyse birkaç saniyede biter.
         Enqueue(background, DataSources.PriceHistory);
         Enqueue(background, DataSources.Tcmb);
         Enqueue(background, DataSources.Kap);
         Enqueue(background, DataSources.News);
+        Enqueue(background, DataSources.Ipo);
     }
 
     // "Şimdi güncelle" düğmesi de bunu kullanır. Bilinmeyen kaynak için false.
@@ -57,6 +63,9 @@ public static class JobSchedule
                 return true;
             case DataSources.News:
                 background.Enqueue<NewsJobs>(jobs => jobs.SyncNewsAsync(CancellationToken.None));
+                return true;
+            case DataSources.Ipo:
+                background.Enqueue<IpoJobs>(jobs => jobs.SyncAsync(CancellationToken.None));
                 return true;
             default:
                 return false;

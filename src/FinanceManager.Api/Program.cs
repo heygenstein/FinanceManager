@@ -74,6 +74,7 @@ try
     api.MapPersonalFinanceEndpoints();
     api.MapMarketEndpoints();
     api.MapNewsEndpoints();
+    api.MapIpoEndpoints();
 
     app.MapHangfireDashboard("/hangfire", new DashboardOptions { DashboardTitle = "FinanceManager · İşler" });
 

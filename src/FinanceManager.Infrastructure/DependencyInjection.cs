@@ -1,6 +1,8 @@
+using FinanceManager.Application.Ipo;
 using FinanceManager.Application.Market;
 using FinanceManager.Application.News;
 using FinanceManager.Application.PersonalFinance;
+using FinanceManager.Infrastructure.Ipo;
 using FinanceManager.Infrastructure.Market;
 using FinanceManager.Infrastructure.News;
 using FinanceManager.Infrastructure.PersonalFinance;
@@ -65,6 +67,15 @@ public static class DependencyInjection
         });
         services.AddScoped<IDisclosureRepository, DisclosureRepository>();
         services.AddScoped<INewsRepository, NewsRepository>();
+
+        // Halka arz (SPK)
+        services.AddHttpClient<ISpkSource, SpkClient>(http =>
+        {
+            http.BaseAddress = new Uri("https://spk.gov.tr/");
+            http.Timeout = TimeSpan.FromSeconds(60);   // bülten PDF'leri birkaç MB olabilir
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+        });
+        services.AddScoped<IIpoRepository, IpoRepository>();
 
         return services;
     }

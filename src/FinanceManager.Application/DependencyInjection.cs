@@ -1,3 +1,4 @@
+using FinanceManager.Application.Ipo;
 using FinanceManager.Application.Market;
 using FinanceManager.Application.News;
 using FinanceManager.Application.PersonalFinance;
@@ -29,6 +30,10 @@ public static class DependencyInjection
         services.AddScoped<DisclosureService>();
         services.AddScoped<NewsService>();
         services.AddScoped<NewsJobs>();
+
+        // Halka arz
+        services.AddScoped<IpoService>();
+        services.AddScoped<IpoJobs>();
 
         return services;
     }

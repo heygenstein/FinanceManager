@@ -1,3 +1,4 @@
+using FinanceManager.Domain.Ipo;
 using FinanceManager.Domain.Market;
 using FinanceManager.Domain.News;
 using FinanceManager.Domain.PersonalFinance;
@@ -27,6 +28,10 @@ public class FinanceDbContext(DbContextOptions<FinanceDbContext> options) : DbCo
     // KAP ve haberler
     public DbSet<Disclosure> Disclosures => Set<Disclosure>();
     public DbSet<NewsArticle> NewsArticles => Set<NewsArticle>();
+
+    // Halka arz
+    public DbSet<IpoApplication> IpoApplications => Set<IpoApplication>();
+    public DbSet<SpkBulletin> SpkBulletins => Set<SpkBulletin>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

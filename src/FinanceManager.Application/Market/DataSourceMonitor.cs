@@ -9,6 +9,7 @@ public static class DataSources
     public const string Tcmb = "tcmb";
     public const string Kap = "kap";
     public const string News = "news";
+    public const string Ipo = "ipo";
 }
 
 // Her veri çekme işini kaydeder (ne zaman başladı, bitti mi, kaç kayıt geldi, hata var mı)
@@ -22,6 +23,7 @@ public class DataSourceMonitor(IDataSourceRunRepository runs, TimeProvider time,
         // TCMB hafta sonu ve resmî tatillerde bülten yayımlamaz; 4 gün tolerans.
         (DataSources.Tcmb, "TCMB gösterge kurları", "Merkez Bankası'nın her iş günü ~15:30'da yayımladığı kurlar", TimeSpan.FromDays(4)),
         (DataSources.Kap, "KAP bildirimleri", "Kamuyu Aydınlatma Platformu'ndaki şirket açıklamaları", TimeSpan.FromHours(2)),
+        (DataSources.Ipo, "SPK halka arz", "SPK başvuru listesi ve haftalık bültenlerdeki onaylar", TimeSpan.FromDays(3)),
         (DataSources.News, "Ekonomi haberleri", "AA, Bloomberg HT, TRT Haber ve Dünya RSS akışları", TimeSpan.FromHours(2)),
     ];
 
