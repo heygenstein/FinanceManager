@@ -1,4 +1,6 @@
+using FinanceManager.Application.Market;
 using FinanceManager.Application.PersonalFinance;
+using FinanceManager.Infrastructure.Market;
 using FinanceManager.Infrastructure.PersonalFinance;
 using FinanceManager.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -19,12 +21,22 @@ public static class DependencyInjection
         services.AddDbContextFactory<FinanceDbContext>(options => options
             .UseNpgsql(connectionString)
             // PostgreSQL geleneği: tablo/sütun adları küçük harf ve alt çizgili (category_id).
-            // Böylece SQL yazarken "CategoryId" gibi tırnaklı adlarla uğraşmayız.
             .UseSnakeCaseNamingConvention());
 
         // Arayüz -> somut sınıf eşlemesi. Application sadece arayüzü bilir.
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
+
+        // Piyasa verisi
+        services.AddMemoryCache();
+        services.AddHttpClient<YahooFinanceClient>(http =>
+        {
+            http.BaseAddress = new Uri("https://query1.finance.yahoo.com/");
+            http.Timeout = TimeSpan.FromSeconds(10);
+            // Yahoo, tarayıcı gibi görünmeyen istekleri reddedebiliyor.
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+        });
+        services.AddScoped<IMarketDataProvider, YahooMarketDataProvider>();
 
         return services;
     }

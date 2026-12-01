@@ -3,7 +3,7 @@
     <Project Path="src/FinanceManager.Domain/FinanceManager.Domain.csproj" />
     <Project Path="src/FinanceManager.Application/FinanceManager.Application.csproj" />
     <Project Path="src/FinanceManager.Infrastructure/FinanceManager.Infrastructure.csproj" />
-    <Project Path="src/FinanceManager.Web/FinanceManager.Web.csproj" />
+    <Project Path="src/FinanceManager.Api/FinanceManager.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FinanceManager.Application.Tests/FinanceManager.Application.Tests.csproj" />

@@ -18,4 +18,7 @@ public class Transaction
     // Navigation property: ilişkili Category nesnesi. Veritabanında sütun DEĞİLDİR;
     // EF Core sorguda Include() ile istenirse doldurur, aksi halde null kalır.
     public Category? Category { get; set; }
+
+    // Arayüzü denemek için üretilen örnek kayıtlar. Tek tuşla, gerçek kayıtlara dokunmadan silinebilsinler.
+    public bool IsSample { get; set; }
 }

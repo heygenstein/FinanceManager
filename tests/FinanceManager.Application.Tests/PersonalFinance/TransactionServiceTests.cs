@@ -1,29 +1,21 @@
 using FinanceManager.Application.Common;
 using FinanceManager.Application.PersonalFinance;
 using FinanceManager.Domain.PersonalFinance;
-using Microsoft.Extensions.Time.Testing;
 
 namespace FinanceManager.Application.Tests.PersonalFinance;
 
 // Bu testler veritabanına hiç dokunmaz: repository'lerin yerine bellekte çalışan
-// sahte (fake) sınıflar veriyoruz. Application katmanının arayüzlere bağımlı olmasının
-// (Dependency Inversion) en somut faydası budur.
+// sahte (fake) sınıflar veriyoruz (bkz. Fakes.cs). Application katmanının arayüzlere
+// bağımlı olmasının (Dependency Inversion) en somut faydası budur.
 public class TransactionServiceTests
 {
-    // Testlerde "bugün" hep 15 Mart 2026: sonuç, testin hangi gün çalıştığına bağlı olmasın.
-    private static readonly DateTimeOffset Now = new(2026, 3, 15, 10, 0, 0, TimeSpan.Zero);
+    private readonly InMemoryCategoryRepository _categories = InMemoryCategoryRepository.Default();
+    private readonly InMemoryTransactionRepository _transactions;
 
-    private readonly FakeTransactionRepository _transactions = new();
-    private readonly FakeCategoryRepository _categories = new(
-        new Category { Id = 1, Name = "Maaş", Type = TransactionType.Income },
-        new Category { Id = 3, Name = "Market", Type = TransactionType.Expense });
+    public TransactionServiceTests() => _transactions = new InMemoryTransactionRepository(_categories);
 
-    private TransactionService CreateService()
-    {
-        var time = new FakeTimeProvider(Now);
-        time.SetLocalTimeZone(TimeZoneInfo.Utc);
-        return new TransactionService(_transactions, _categories, time);
-    }
+    // "Bugün" 15 Mart 2026
+    private TransactionService CreateService() => new(_transactions, _categories, TestClock.At(2026, 3, 15));
 
     private static Transaction ValidExpense() => new()
     {
@@ -41,6 +33,7 @@ public class TransactionServiceTests
 
         var saved = Assert.Single(_transactions.Items);
         Assert.Equal("Haftalık market", saved.Description);
+        Assert.False(saved.IsSample);
     }
 
     [Theory]
@@ -80,7 +73,7 @@ public class TransactionServiceTests
     public async Task AddAsync_FutureDate_Throws()
     {
         var transaction = ValidExpense();
-        transaction.Date = new DateOnly(2026, 3, 16);   // "bugün" 15 Mart
+        transaction.Date = new DateOnly(2026, 3, 16);
 
         await Assert.ThrowsAsync<BusinessRuleException>(() => CreateService().AddAsync(transaction));
     }
@@ -122,46 +115,18 @@ public class TransactionServiceTests
     }
 
     [Fact]
-    public async Task GetCurrentMonthTotalsAsync_AsksForWholeCurrentMonth()
+    public async Task GetCurrentMonthTotalsAsync_CountsOnlyCurrentMonth()
     {
-        await CreateService().GetCurrentMonthTotalsAsync();
+        _transactions.Items.AddRange(
+        [
+            new() { Date = new(2026, 3, 1), Type = TransactionType.Income, Amount = 1000, CategoryId = 1 },
+            new() { Date = new(2026, 3, 31), Type = TransactionType.Expense, Amount = 300, CategoryId = 3 },
+            new() { Date = new(2026, 2, 28), Type = TransactionType.Expense, Amount = 999, CategoryId = 3 },
+        ]);
 
-        Assert.Equal((new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)), _transactions.LastTotalsRange);
-    }
+        var totals = await CreateService().GetCurrentMonthTotalsAsync();
 
-    // --- Sahte repository'ler ---
-
-    private sealed class FakeTransactionRepository : ITransactionRepository
-    {
-        public List<Transaction> Items { get; } = [];
-        public (DateOnly From, DateOnly To)? LastTotalsRange { get; private set; }
-
-        public Task AddAsync(Transaction transaction, CancellationToken cancellationToken = default)
-        {
-            transaction.Id = Items.Count + 1;
-            Items.Add(transaction);
-            return Task.CompletedTask;
-        }
-
-        public Task<IReadOnlyList<Transaction>> GetAllAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Transaction>>(Items);
-
-        public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
-            => Task.FromResult(Items.RemoveAll(t => t.Id == id) > 0);
-
-        public Task<PeriodTotals> GetTotalsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
-        {
-            LastTotalsRange = (from, to);
-            return Task.FromResult(new PeriodTotals(0, 0));
-        }
-    }
-
-    private sealed class FakeCategoryRepository(params Category[] categories) : ICategoryRepository
-    {
-        public Task<IReadOnlyList<Category>> GetByTypeAsync(TransactionType type, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Category>>(categories.Where(c => c.Type == type).ToList());
-
-        public Task<Category?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-            => Task.FromResult(categories.FirstOrDefault(c => c.Id == id));
+        Assert.Equal(new PeriodTotals(1000, 300), totals);
+        Assert.Equal(700, totals.Net);
     }
 }
