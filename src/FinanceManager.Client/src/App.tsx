@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/app-shell"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DashboardPage } from "@/pages/dashboard-page"
+import { MarketsPage } from "@/pages/markets-page"
 import { TransactionsPage } from "@/pages/transactions-page"
 
 const queryClient = new QueryClient({
@@ -29,6 +30,7 @@ export default function App() {
                 <Route element={<AppShell />}>
                   <Route index element={<DashboardPage />} />
                   <Route path="islemler" element={<TransactionsPage />} />
+                  <Route path="piyasalar" element={<MarketsPage />} />
                 </Route>
               </Routes>
             </AppActionsProvider>

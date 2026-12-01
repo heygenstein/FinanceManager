@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { api } from "./api"
-import type { CreateTransaction, Transaction } from "./types"
+import type { ChartRange, CreateTransaction, Transaction, WatchlistEntry } from "./types"
 
 // TanStack Query: sunucu verisini önbellekler, arka planda tazeler, yükleniyor/hata durumlarını yönetir.
 // Bir kayıt değişince ilgili sorguları "geçersiz" sayarız (invalidate); ekranlar kendiliğinden yenilenir.
@@ -97,4 +97,76 @@ export function useSampleData() {
   })
 
   return { load, clear }
+}
+
+// --- Piyasalar ---
+
+export const marketKeys = {
+  watchlist: ["watchlist"] as const,
+  history: (symbol: string, range: ChartRange) => ["history", symbol, range] as const,
+  search: (q: string) => ["search", q] as const,
+  tcmb: ["tcmb"] as const,
+  dataSources: ["data-sources"] as const,
+}
+
+export const useWatchlist = () =>
+  useQuery({ queryKey: marketKeys.watchlist, queryFn: api.watchlist, refetchInterval: 60_000 })
+
+export const usePriceHistory = (symbol: string | null, range: ChartRange) =>
+  useQuery({
+    queryKey: marketKeys.history(symbol ?? "", range),
+    queryFn: () => api.priceHistory(symbol!, range),
+    enabled: !!symbol,
+    staleTime: 5 * 60_000,
+    placeholderData: (previous) => previous, // aralık değişirken eski grafik kaybolmasın
+  })
+
+export const useInstrumentSearch = (q: string) =>
+  useQuery({
+    queryKey: marketKeys.search(q),
+    queryFn: () => api.searchInstruments(q),
+    enabled: q.trim().length >= 2,
+    staleTime: 10 * 60_000,
+  })
+
+export const useTcmb = () => useQuery({ queryKey: marketKeys.tcmb, queryFn: api.tcmb, staleTime: 10 * 60_000 })
+
+export const useDataSources = () =>
+  useQuery({ queryKey: marketKeys.dataSources, queryFn: api.dataSources, refetchInterval: 30_000 })
+
+export function useAddToWatchlist() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (symbol: string) => api.addToWatchlist(symbol),
+    onSuccess: () => client.invalidateQueries({ queryKey: marketKeys.watchlist }),
+  })
+}
+
+export function useRemoveFromWatchlist() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (entry: WatchlistEntry) => api.removeFromWatchlist(entry.instrumentId),
+    onSuccess: async (_, entry) => {
+      await client.invalidateQueries({ queryKey: marketKeys.watchlist })
+      toast(`${entry.name} takip listesinden çıkarıldı`)
+    },
+    onError: (error) => toast.error(error.message),
+  })
+}
+
+export function useRefreshDataSource() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (source: string) => api.refreshDataSource(source),
+    onSuccess: () => {
+      toast.success("Güncelleme sıraya alındı", { description: "Arka planda çalışıyor; birkaç saniye içinde yansır." })
+      // İş arka planda; kısa bir süre sonra durumları ve verileri tazele.
+      setTimeout(() => {
+        client.invalidateQueries({ queryKey: marketKeys.dataSources })
+        client.invalidateQueries({ queryKey: marketKeys.tcmb })
+        client.invalidateQueries({ queryKey: marketKeys.watchlist })
+      }, 4000)
+    },
+    onError: (error) => toast.error(error.message),
+  })
 }

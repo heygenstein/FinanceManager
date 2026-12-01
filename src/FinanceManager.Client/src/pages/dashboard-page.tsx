@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { formatTime } from "@/lib/format"
 import { buildDeck, buildHeadline, buildMarketParagraph } from "@/lib/headline"
 import { isBistOpen } from "@/lib/market"
-import { useMarket, useOverview, useSampleData, useTransactions } from "@/lib/queries"
+import { useMarket, useOverview, useSampleData, useTransactions, useWatchlist } from "@/lib/queries"
 import type { Overview } from "@/lib/types"
 
 export function DashboardPage() {
@@ -101,7 +101,34 @@ function FrontPage({ overview, today, now }: { overview?: Overview; today: numbe
         <p className="mt-3 text-[11px] text-muted-foreground italic">
           Borsa ve emtia ~15 dk gecikmeli. Kaynak: Yahoo Finance.
         </p>
+        <WatchlistMini />
       </aside>
+    </div>
+  )
+}
+
+// Ön sayfada takip listesinin kısa dökümü.
+function WatchlistMini() {
+  const { data: watchlist } = useWatchlist()
+  const withQuotes = watchlist?.filter((w) => w.quote !== null) ?? []
+
+  return (
+    <div className="mt-8">
+      <div className="kicker flex items-baseline justify-between border-b border-ink pb-2">
+        Takip listem
+        <Link to="/piyasalar" className="normal-case tracking-normal text-muted-foreground hover:text-foreground">
+          {withQuotes.length > 0 ? "Borsa sayfası →" : "Liste oluştur →"}
+        </Link>
+      </div>
+      {withQuotes.length === 0 ? (
+        <p className="py-3 text-xs text-muted-foreground italic">Henüz menkul eklemedin. Hisse, kripto ya da döviz ekleyebilirsin.</p>
+      ) : (
+        <div className="divide-y divide-rule">
+          {withQuotes.map((w) => (
+            <QuoteLine key={w.instrumentId} quote={{ ...w.quote!, name: w.name }} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

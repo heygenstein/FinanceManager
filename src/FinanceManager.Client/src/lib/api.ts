@@ -1,4 +1,16 @@
-import type { Category, CreateTransaction, MarketQuote, Overview, Transaction } from "./types"
+import type {
+  Category,
+  ChartRange,
+  CreateTransaction,
+  DataSourceStatus,
+  InstrumentInfo,
+  MarketQuote,
+  Overview,
+  PriceHistoryView,
+  TcmbView,
+  Transaction,
+  WatchlistEntry,
+} from "./types"
 
 // API'den gelen hata. C# tarafı hataları ProblemDetails olarak döndürür;
 // "detail" alanı kullanıcıya gösterilecek Türkçe mesajı taşır.
@@ -43,4 +55,15 @@ export const api = {
   createSampleData: () => request<{ created: number }>("/sample-data", { method: "POST" }),
   clearSampleData: () => request<{ deleted: number }>("/sample-data", { method: "DELETE" }),
   marketOverview: () => request<MarketQuote[]>("/market/overview"),
+  searchInstruments: (q: string) => request<InstrumentInfo[]>(`/market/search?q=${encodeURIComponent(q)}`),
+  priceHistory: (symbol: string, range: ChartRange) =>
+    request<PriceHistoryView>(`/market/history?symbol=${encodeURIComponent(symbol)}&range=${range}`),
+  // 204 (henüz bülten yok) -> null; TanStack Query "undefined" veriyi kabul etmez.
+  tcmb: async () => (await request<TcmbView | undefined>("/market/tcmb")) ?? null,
+  watchlist: () => request<WatchlistEntry[]>("/watchlist"),
+  addToWatchlist: (symbol: string) =>
+    request<{ instrumentId: number }>("/watchlist", { method: "POST", body: JSON.stringify({ symbol }) }),
+  removeFromWatchlist: (instrumentId: number) => request<void>(`/watchlist/${instrumentId}`, { method: "DELETE" }),
+  dataSources: () => request<DataSourceStatus[]>("/system/data-sources"),
+  refreshDataSource: (source: string) => request<void>(`/system/data-sources/${source}/refresh`, { method: "POST" }),
 }

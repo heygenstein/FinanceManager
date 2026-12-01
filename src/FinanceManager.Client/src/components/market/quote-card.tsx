@@ -6,11 +6,13 @@ import { priceFormat } from "@/lib/market"
 import type { MarketQuote } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-const assetLabels: Record<MarketQuote["assetClass"], string> = {
+export const assetLabels: Record<MarketQuote["assetClass"], string> = {
   Index: "Endeks",
   Currency: "Döviz",
   Commodity: "Emtia",
   Crypto: "Kripto",
+  Equity: "Hisse",
+  Fund: "Fon",
 }
 
 // Gazetenin piyasa sayfasındaki grafik sütunu: başlık, büyük fiyat, değişim, gün içi grafik ve dipnot.
@@ -32,7 +34,7 @@ export function QuoteColumn({ quote }: { quote: MarketQuote }) {
       </div>
       <div className={cn("font-mono text-xs tabular", up ? "text-positive" : "text-negative")}>
         {quote.change >= 0 ? "+" : "−"}
-        {formatPrice(Math.abs(quote.change), quote.assetClass === "Index" ? "" : quote.currency)}
+        {formatPrice(Math.abs(quote.change), quote.assetClass === "Index" ? "" : quote.currency, quote.price)}
         <span className="text-muted-foreground"> günlük</span>
       </div>
 

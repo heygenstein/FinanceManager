@@ -13,7 +13,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { issueNumber } from "@/lib/headline"
 import { isBistOpen } from "@/lib/market"
-import { useMarket } from "@/lib/queries"
+import { useDataSources, useMarket } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 import { useAppActions } from "./app-actions"
 import { navItems } from "./nav"
@@ -81,6 +81,7 @@ function Masthead() {
             <TooltipContent>Pay piyasası seansı: hafta içi 10:00 – 18:10</TooltipContent>
           </Tooltip>
           <div className="font-mono tabular">İstanbul {format(now, "HH:mm")}</div>
+          <FreshnessNote />
         </div>
       </div>
     </header>
@@ -168,6 +169,20 @@ function Colophon() {
         </div>
       </div>
     </footer>
+  )
+}
+
+// Bir veri kaynağı bayatsa künyede uyarı göster; tıklayınca kaynak durumuna gider.
+function FreshnessNote() {
+  const { data } = useDataSources()
+  const stale = data?.filter((s) => s.isStale) ?? []
+  if (!data) return null
+  return stale.length === 0 ? (
+    <div className="text-xs italic">veriler güncel</div>
+  ) : (
+    <NavLink to="/piyasalar#kaynaklar" className="text-xs text-negative italic underline-offset-2 hover:underline">
+      bayat veri: {stale.map((s) => s.title).join(", ")}
+    </NavLink>
   )
 }
 

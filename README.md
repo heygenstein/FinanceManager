@@ -24,6 +24,13 @@ The app looks like a personal morning newspaper, not a generic dashboard:
   - Data comes from Yahoo Finance; every price shows its source, time and whether it is delayed
   - Month summary: income, expense (compared with the same days of last month), net and savings rate
   - Charts: monthly cash flow, spending by category, month-to-date spending pace
+- **Markets page**
+  - Watchlist of BIST stocks, crypto, currencies and funds, with search (for example "aselsan" finds ASELS.IS)
+  - Live price, intraday sparkline and 52-week range for each instrument
+  - Price chart from stored daily closes (1 month to 5 years)
+  - TCMB indicative exchange rates with daily change
+  - Data source status: last successful fetch per source, a stale-data warning in the masthead and a "refresh now" button
+- **Background jobs** (Hangfire): price history every 30 minutes during the session and twice a day; TCMB rates after 15:40 on weekdays. On startup, data missed while the PC was off is fetched.
 - **Transactions**: grouped by day, filters (type, category, month, search), delete with undo
 - **Command palette** (`Ctrl K`) and shortcuts (`N` new expense, `G` new income)
 - **Sample data**: generates six months of realistic transactions and removes them without touching real ones
@@ -32,9 +39,9 @@ The app looks like a personal morning newspaper, not a generic dashboard:
 
 | Area     | Technology |
 | -------- | ---------- |
-| Backend  | .NET 10, ASP.NET Core Minimal APIs, EF Core 10, PostgreSQL 18 (Npgsql), Serilog |
+| Backend  | .NET 10, ASP.NET Core Minimal APIs, EF Core 10, PostgreSQL 18 (Npgsql), Hangfire (PostgreSQL storage), Serilog |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui (Radix, restyled), TanStack Query, Recharts, Motion, NumberFlow, cmdk, Sonner; fonts: Fraunces, IBM Plex |
-| Tests    | xUnit (business rules, no database) |
+| Tests    | xUnit: business rules with in-memory fakes, parsers with sample TCMB XML and Yahoo JSON |
 
 ## Architecture
 
@@ -48,6 +55,7 @@ The backend is a modular monolith: one application made of layered projects, wit
 | `FinanceManager.Infrastructure`    | EF Core, repositories, migrations, market data providers  | Application, Domain         |
 | `FinanceManager.Domain`            | Domain classes                                            | none                        |
 | `FinanceManager.Application.Tests` | Unit tests with in-memory fakes                           | Application                 |
+| `FinanceManager.Infrastructure.Tests` | Parser tests (TCMB XML, Yahoo JSON)                   | Infrastructure              |
 
 Application defines interfaces such as `ITransactionRepository` and `IMarketDataProvider`; Infrastructure implements them. A data source can therefore be replaced without changing business logic or the UI.
 
@@ -81,7 +89,7 @@ dotnet user-secrets set "ConnectionStrings:FinanceDb" "Host=localhost;Port=5432;
 .\start.ps1
 ```
 
-The script builds the client into `src/FinanceManager.Api/wwwroot`, starts the API and opens http://localhost:5104. Pending migrations are applied automatically. Logs are written to `src/FinanceManager.Api/logs/`.
+The script builds the client into `src/FinanceManager.Api/wwwroot`, starts the API and opens http://localhost:5104. Pending migrations are applied automatically. Logs are written to `src/FinanceManager.Api/logs/`. The Hangfire dashboard is at http://localhost:5104/hangfire and is reachable from this computer only.
 
 ### Develop
 
@@ -109,14 +117,17 @@ dotnet ef migrations add <Name> --project src/FinanceManager.Infrastructure --st
 
 | Data | Source | Notes |
 | ---- | ------ | ----- |
-| Market overview | Yahoo Finance chart endpoint | Unofficial and free, personal use only. BIST and futures are about 15 minutes delayed. Cached for 60 seconds. |
+| Market overview, watchlist quotes | Yahoo Finance chart endpoint | Unofficial and free, personal use only. BIST and futures are about 15 minutes delayed. Cached for 60 seconds per symbol. |
+| Daily price history | Yahoo Finance chart endpoint | Stored in PostgreSQL; fetched incrementally (only the missing days). |
+| Instrument search | Yahoo Finance search endpoint | Unofficial; cached for 10 minutes. |
+| Exchange rates | TCMB (`tcmb.gov.tr/kurlar/yyyyMM/ddMMyyyy.xml`) | Official and free. Published around 15:30 on business days. |
 | Gram gold | Calculated | Gold (USD/oz) × USD/TRY ÷ 31.1035 |
 
 ## Roadmap
 
 - [x] Phase 0: layered architecture, DI, PostgreSQL, unit tests
 - [x] React UI: morning dashboard, transactions, command palette, market overview
-- [ ] Phase 1: Market data stored in the database, background jobs (Hangfire), watchlist, TCMB rates
+- [x] Phase 1: Market data stored in the database, background jobs (Hangfire), watchlist, TCMB rates
 - [ ] Phase 2: KAP disclosures and news
 - [ ] Phase 3: IPO tracking
 - [ ] Phase 4: Alert rules and Telegram notifications

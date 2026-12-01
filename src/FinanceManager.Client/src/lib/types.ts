@@ -61,7 +61,7 @@ export interface Overview {
   hasSampleData: boolean
 }
 
-export type MarketAssetClass = "Index" | "Currency" | "Commodity" | "Crypto"
+export type MarketAssetClass = "Index" | "Currency" | "Commodity" | "Crypto" | "Equity" | "Fund"
 
 export interface MarketQuote {
   symbol: string
@@ -76,4 +76,67 @@ export interface MarketQuote {
   source: string
   isDelayed: boolean
   sparkline: number[]
+}
+
+export type ChartRange = "1M" | "3M" | "6M" | "1Y" | "5Y"
+
+export interface InstrumentInfo {
+  symbol: string
+  name: string
+  assetClass: MarketAssetClass
+  currency: string
+  exchange: string
+}
+
+export interface WatchlistEntry {
+  instrumentId: number
+  symbol: string
+  name: string
+  assetClass: MarketAssetClass
+  currency: string
+  quote: MarketQuote | null
+  week52High: number | null
+  week52Low: number | null
+  lastHistoryDate: string | null
+}
+
+export interface PriceHistoryView {
+  symbol: string
+  name: string
+  currency: string
+  assetClass: MarketAssetClass
+  points: { date: string; close: number }[]
+  high: number | null
+  low: number | null
+  changePercent: number | null
+}
+
+export interface TcmbRateView {
+  currencyCode: string
+  name: string
+  unit: number
+  forexBuying: number | null
+  forexSelling: number | null
+  banknoteBuying: number | null
+  banknoteSelling: number | null
+  changePercent: number | null
+}
+
+export interface TcmbView {
+  date: string
+  bulletinNo: string
+  previousDate: string | null
+  rates: TcmbRateView[]
+}
+
+export interface DataSourceStatus {
+  source: string
+  title: string
+  description: string
+  lastSuccessAt: string | null
+  lastRunAt: string | null
+  lastRunSucceeded: boolean
+  lastError: string | null
+  lastItemCount: number
+  isStale: boolean
 }

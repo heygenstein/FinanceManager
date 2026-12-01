@@ -9,8 +9,10 @@ const tryCompact = new Intl.NumberFormat("tr-TR", { style: "currency", currency:
 export const formatTRY = (value: number) => tryFormatter.format(value)
 export const formatTRYCompact = (value: number) => tryCompact.format(value)
 
-export function formatPrice(value: number, currency: string) {
-  const digits = value >= 1000 ? 2 : value >= 10 ? 2 : 4
+// Ondalık sayısı "reference" büyüklüğüne göre seçilir (verilmezse değerin kendisi):
+// fiyat değişimi gösterilirken fiyatın ölçeği kullanılır, böylece "+₺63,7500" yerine "+₺63,75" çıkar.
+export function formatPrice(value: number, currency: string, reference: number = value) {
+  const digits = Math.abs(reference) >= 10 ? 2 : 4
   const options: Intl.NumberFormatOptions = { minimumFractionDigits: digits, maximumFractionDigits: digits }
   if (currency === "TRY" || currency === "USD" || currency === "EUR")
     return new Intl.NumberFormat("tr-TR", { ...options, style: "currency", currency }).format(value)
