@@ -2,7 +2,8 @@ import { format } from "date-fns"
 import { tr } from "date-fns/locale"
 import { Menu, Moon, Plus, Search, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 import { NavLink, Outlet } from "react-router"
 import { CommandMenu } from "@/components/command-menu"
 import { TickerTape } from "@/components/market/ticker-tape"
@@ -13,7 +14,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { issueNumber } from "@/lib/headline"
 import { isBistOpen } from "@/lib/market"
-import { useDataSources, useMarket } from "@/lib/queries"
+import { useDataSources, useMarket, useNotifications, useUnreadCount } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 import { useAppActions } from "./app-actions"
 import { navItems } from "./nav"
@@ -82,6 +83,7 @@ function Masthead() {
           </Tooltip>
           <div className="font-mono tabular">İstanbul {format(now, "HH:mm")}</div>
           <FreshnessNote />
+          <UnreadNote />
         </div>
       </div>
     </header>
@@ -169,6 +171,33 @@ function Colophon() {
         </div>
       </div>
     </footer>
+  )
+}
+
+// Okunmamış bildirim varsa künyede göster. Uygulama açıkken yeni bildirim gelirse köşede kısa bir uyarı çıkar.
+function UnreadNote() {
+  const { data } = useUnreadCount()
+  const { data: notifications } = useNotifications()
+  const seen = useRef<Set<number> | null>(null)
+
+  useEffect(() => {
+    if (!notifications) return
+    if (seen.current === null) {
+      seen.current = new Set(notifications.map((n) => n.id))   // ilk yükleme: eskiler için uyarı yok
+      return
+    }
+    for (const n of notifications) {
+      if (seen.current.has(n.id)) continue
+      seen.current.add(n.id)
+      if (!n.isRead) toast(n.title, { description: n.kind === "MorningSummary" ? "Sabah özeti hazır" : n.body })
+    }
+  }, [notifications])
+
+  if (!data?.count) return null
+  return (
+    <NavLink to="/alarmlar" className="text-xs font-medium text-brand italic underline-offset-2 hover:underline">
+      {data.count} yeni bildirim
+    </NavLink>
   )
 }
 

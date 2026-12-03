@@ -194,3 +194,41 @@ export interface IpoBoard {
   kapActivity: DisclosureView[]
   recentBulletins: SpkBulletin[]
 }
+
+export type AlertType = "PriceAbove" | "PriceBelow" | "DailyMoveAbove" | "WatchlistDisclosure" | "IpoApproved" | "IpoApplication"
+
+export interface AlertRuleView {
+  id: number
+  type: AlertType
+  symbol: string | null
+  instrumentName: string | null
+  threshold: number | null
+  isActive: boolean
+  createdAt: string
+  lastTriggeredAt: string | null
+  description: string
+}
+
+export interface CreateAlertRule {
+  type: AlertType
+  symbol?: string | null
+  threshold?: number | null
+}
+
+export type NotificationKind = "Alert" | "MorningSummary" | "System"
+
+export interface NotificationView {
+  id: number
+  kind: NotificationKind
+  title: string
+  body: string
+  url: string | null
+  createdAt: string
+  isRead: boolean
+  sentToTelegram: boolean
+}
+
+export interface ChannelStatus {
+  name: string
+  isConfigured: boolean
+}

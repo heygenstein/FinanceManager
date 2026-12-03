@@ -5,6 +5,7 @@ import { AppActionsProvider } from "@/components/layout/app-actions"
 import { AppShell } from "@/components/layout/app-shell"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { AlertsPage } from "@/pages/alerts-page"
 import { DashboardPage } from "@/pages/dashboard-page"
 import { IpoPage } from "@/pages/ipo-page"
 import { MarketsPage } from "@/pages/markets-page"
@@ -35,6 +36,7 @@ export default function App() {
                   <Route path="piyasalar" element={<MarketsPage />} />
                   <Route path="haberler" element={<NewsPage />} />
                   <Route path="halka-arz" element={<IpoPage />} />
+                  <Route path="alarmlar" element={<AlertsPage />} />
                 </Route>
               </Routes>
             </AppActionsProvider>

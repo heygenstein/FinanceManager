@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { api } from "./api"
-import type { ChartRange, CreateTransaction, DisclosureScope, Transaction, WatchlistEntry } from "./types"
+import type { ChartRange, CreateAlertRule, CreateTransaction, DisclosureScope, Transaction, WatchlistEntry } from "./types"
 
 // TanStack Query: sunucu verisini önbellekler, arka planda tazeler, yükleniyor/hata durumlarını yönetir.
 // Bir kayıt değişince ilgili sorguları "geçersiz" sayarız (invalidate); ekranlar kendiliğinden yenilenir.
@@ -187,3 +187,48 @@ export const useNews = (limit = 60) =>
 // --- Halka arz ---
 
 export const useIpoBoard = () => useQuery({ queryKey: ["ipo"], queryFn: api.ipo, staleTime: 5 * 60_000 })
+
+// --- Alarmlar ve bildirimler ---
+
+const alertKeys = { rules: ["alerts"] as const, notifications: ["notifications"] as const, unread: ["unread"] as const, channels: ["channels"] as const }
+
+export const useAlertRules = () => useQuery({ queryKey: alertKeys.rules, queryFn: api.alerts })
+export const useNotifications = () =>
+  useQuery({ queryKey: alertKeys.notifications, queryFn: () => api.notifications(60), refetchInterval: 60_000 })
+export const useUnreadCount = () => useQuery({ queryKey: alertKeys.unread, queryFn: api.unreadCount, refetchInterval: 60_000 })
+export const useChannels = () => useQuery({ queryKey: alertKeys.channels, queryFn: api.channels, staleTime: 5 * 60_000 })
+
+function useInvalidateAlerts() {
+  const client = useQueryClient()
+  return () => Promise.all(Object.values(alertKeys).map((queryKey) => client.invalidateQueries({ queryKey })))
+}
+
+export function useCreateAlert() {
+  const invalidate = useInvalidateAlerts()
+  return useMutation({ mutationFn: (body: CreateAlertRule) => api.createAlert(body), onSuccess: invalidate })
+}
+
+export function useAlertActions() {
+  const invalidate = useInvalidateAlerts()
+  const onError = (error: Error) => toast.error(error.message)
+  return {
+    toggle: useMutation({ mutationFn: (r: { id: number; isActive: boolean }) => api.setAlertActive(r.id, r.isActive), onSuccess: invalidate, onError }),
+    remove: useMutation({
+      mutationFn: (id: number) => api.deleteAlert(id),
+      onSuccess: async () => { await invalidate(); toast("Alarm silindi") },
+      onError,
+    }),
+    evaluate: useMutation({
+      mutationFn: api.evaluateAlerts,
+      onSuccess: async (r) => { await invalidate(); toast(r.created > 0 ? `${r.created} yeni bildirim` : "Kontrol edildi, yeni bildirim yok") },
+      onError,
+    }),
+    summary: useMutation({
+      mutationFn: api.sendMorningSummary,
+      onSuccess: async (r) => { await invalidate(); toast(r.created ? "Sabah özeti hazırlandı" : "Bugünün özeti zaten hazırlanmış") },
+      onError,
+    }),
+    test: useMutation({ mutationFn: api.testChannel, onSuccess: () => toast.success("Deneme mesajı Telegram'a gönderildi"), onError }),
+    readAll: useMutation({ mutationFn: api.markAllRead, onSuccess: invalidate, onError }),
+  }
+}

@@ -40,7 +40,13 @@ The app looks like a personal morning newspaper, not a generic dashboard:
   - Approvals: each new SPK weekly bulletin is downloaded once, only its approvals section is read, and listed company names are matched in it (the sanctions section with personal data is never read or stored)
   - IPO steps on KAP: share sale information form, prospectus, price determination report, book building (bond and warrant notices are filtered out)
   - The front page shows a one-line IPO summary
-- **Background jobs** (Hangfire): price history every 30 minutes during the session and twice a day; TCMB rates after 15:40 on weekdays; KAP every 5 minutes (07:00-24:00); news feeds every 15 minutes; SPK IPO list and bulletins four times a day on weekdays. On startup, data missed while the PC was off is fetched.
+- **Alerts** ("Alarm masası")
+  - Rules: price above or below a level, daily move above a percentage, watchlist company KAP disclosure, new IPO application, IPO approval
+  - Each event is reported once (unique key); price alerts fire at most once a day; events from before a rule was created are not reported
+  - Notification inbox with unread count in the masthead and a toast when a new one arrives while the app is open
+  - Morning summary at 08:30 (or when the PC is turned on later): markets, watchlist movers, KAP, IPOs and the ledger
+  - Optional Telegram delivery: the bot token lives in user secrets; request logging is disabled for that client so the token never reaches log files
+- **Background jobs** (Hangfire): price history every 30 minutes during the session and twice a day; TCMB rates after 15:40 on weekdays; KAP every 5 minutes (07:00-24:00); news feeds every 15 minutes; SPK IPO list and bulletins four times a day on weekdays; alerts every 5 minutes; morning summary at 08:30. On startup, data missed while the PC was off is fetched.
 - **Transactions**: grouped by day, filters (type, category, month, search), delete with undo
 - **Command palette** (`Ctrl K`) and shortcuts (`N` new expense, `G` new income)
 - **Sample data**: generates six months of realistic transactions and removes them without touching real ones
@@ -93,6 +99,17 @@ CREATE DATABASE financemanager OWNER financemanager ENCODING 'UTF8';
 dotnet user-secrets set "ConnectionStrings:FinanceDb" "Host=localhost;Port=5432;Database=financemanager;Username=financemanager;Password=<your-password>" --project src/FinanceManager.Api
 ```
 
+### Telegram (optional)
+
+Create a bot with @BotFather, send it a message, get your chat id from @userinfobot, then:
+
+```powershell
+dotnet user-secrets set "Telegram:BotToken" "<token>" --project src/FinanceManager.Api
+dotnet user-secrets set "Telegram:ChatId" "<chat id>" --project src/FinanceManager.Api
+```
+
+Without these settings notifications stay in the in-app inbox.
+
 ### Run (daily use)
 
 ```powershell
@@ -144,7 +161,7 @@ dotnet ef migrations add <Name> --project src/FinanceManager.Infrastructure --st
 - [x] Phase 1: Market data stored in the database, background jobs (Hangfire), watchlist, TCMB rates
 - [x] Phase 2: KAP disclosures and news
 - [x] Phase 3: IPO tracking
-- [ ] Phase 4: Alert rules and Telegram notifications
+- [x] Phase 4: Alert rules and Telegram notifications
 - [ ] Phase 5: Signals (volume anomalies, 52-week highs, RSI) and detailed charts
 - [ ] Phase 6: Budget, portfolio, net worth
 - [ ] Phase 7: Bank loan and deposit offers
