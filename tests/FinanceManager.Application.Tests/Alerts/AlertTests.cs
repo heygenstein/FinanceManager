@@ -51,6 +51,16 @@ public class AlertEvaluatorTests
         Assert.Contains("gecikmeli", message.Body);
     }
 
+    [Theory]
+    [InlineData(0, "TRY", "₺0,00")]
+    [InlineData(1, "TRY", "₺1,00")]
+    [InlineData(1234.5, "TRY", "₺1.234,50")]
+    [InlineData(0.0234, "USD", "$0,0234")]
+    public void Price_UsesTwoDecimalsExceptBelowOne(double value, string currency, string expected)
+    {
+        Assert.Equal(expected, AlertEvaluator.Price((decimal)value, currency));
+    }
+
     [Fact]
     public void EvaluatePrice_WithoutThreshold_DoesNothing()
     {

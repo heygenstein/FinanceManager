@@ -82,9 +82,10 @@ public static class AlertEvaluator
         _ => type.ToString()
     };
 
+    // 1'in altındaki fiyatlarda (bazı kripto ve kurlar) 4 ondalık, diğerlerinde 2. Sıfır da 2 ondalık: "₺0,00".
     public static string Price(decimal value, string currency)
     {
-        var digits = Math.Abs(value) >= 10 ? "N2" : "N4";
+        var digits = value != 0 && Math.Abs(value) < 1 ? "N4" : "N2";
         var number = value.ToString(digits, Tr);
         return currency switch { "TRY" => $"₺{number}", "USD" => $"${number}", "EUR" => $"€{number}", _ => number };
     }

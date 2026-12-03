@@ -28,6 +28,10 @@ public static class AlertEndpoints
             return TypedResults.NoContent();
         });
 
+        // "Şimdi kontrol et": kuralları 5 dakikalık zamanlamayı beklemeden değerlendir.
+        alerts.MapPost("/evaluate", async (AlertService service, CancellationToken ct) =>
+            new { Created = await service.EvaluateAsync(ct) });
+
         // Telegram durumu ve deneme mesajı
         alerts.MapGet("/channels", (NotificationDispatcher dispatcher) => dispatcher.GetStatuses());
         alerts.MapPost("/channels/test", async (NotificationDispatcher dispatcher, CancellationToken ct) =>
