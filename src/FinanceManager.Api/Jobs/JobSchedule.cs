@@ -1,3 +1,4 @@
+using FinanceManager.Application.Alerts;
 using FinanceManager.Application.Ipo;
 using FinanceManager.Application.Market;
 using FinanceManager.Application.News;
@@ -38,6 +39,12 @@ public static class JobSchedule
         recurring.AddOrUpdate<IpoJobs>("spk-ipo", jobs => jobs.SyncAsync(CancellationToken.None), "0 9,13 * * 1-5", options);
         recurring.AddOrUpdate<IpoJobs>("spk-ipo-evening", jobs => jobs.SyncAsync(CancellationToken.None), "30 18,21 * * 1-5", options);
 
+        // Alarmlar: 5 dakikada bir değerlendirilir (fiyat önbelleği 60 sn olduğu için daha sık sorgu gereksiz).
+        recurring.AddOrUpdate<AlertJobs>("alerts", jobs => jobs.EvaluateAsync(CancellationToken.None), "*/5 * * * *", options);
+
+        // Sabah özeti: her gün 08:30.
+        recurring.AddOrUpdate<AlertJobs>("morning-summary", jobs => jobs.SendMorningSummaryAsync(CancellationToken.None), "30 8 * * *", options);
+
         // Açılışta bir kez: bilgisayar kapalıyken kaçırılan veriyi tamamla. İşler artımlı olduğu için
         // veri zaten günceldeyse birkaç saniyede biter.
         Enqueue(background, DataSources.PriceHistory);
@@ -45,6 +52,10 @@ public static class JobSchedule
         Enqueue(background, DataSources.Kap);
         Enqueue(background, DataSources.News);
         Enqueue(background, DataSources.Ipo);
+
+        // 08:30'dan sonra açıldıysa günün özeti (henüz gönderilmediyse) yine gelsin.
+        // Önce veriler tazelensin diye 2 dakika sonra çalışır.
+        background.Schedule<AlertJobs>(jobs => jobs.SendMorningSummaryIfDueAsync(CancellationToken.None), TimeSpan.FromMinutes(2));
     }
 
     // "Şimdi güncelle" düğmesi de bunu kullanır. Bilinmeyen kaynak için false.

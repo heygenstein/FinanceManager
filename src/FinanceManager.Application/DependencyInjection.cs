@@ -1,3 +1,4 @@
+using FinanceManager.Application.Alerts;
 using FinanceManager.Application.Ipo;
 using FinanceManager.Application.Market;
 using FinanceManager.Application.News;
@@ -34,6 +35,12 @@ public static class DependencyInjection
         // Halka arz
         services.AddScoped<IpoService>();
         services.AddScoped<IpoJobs>();
+
+        // Alarmlar ve bildirimler
+        services.AddScoped<NotificationDispatcher>();
+        services.AddScoped<AlertService>();
+        services.AddScoped<MorningSummaryService>();
+        services.AddScoped<AlertJobs>();
 
         return services;
     }

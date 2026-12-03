@@ -1,3 +1,4 @@
+using FinanceManager.Domain.Alerts;
 using FinanceManager.Domain.Ipo;
 using FinanceManager.Domain.Market;
 using FinanceManager.Domain.News;
@@ -32,6 +33,10 @@ public class FinanceDbContext(DbContextOptions<FinanceDbContext> options) : DbCo
     // Halka arz
     public DbSet<IpoApplication> IpoApplications => Set<IpoApplication>();
     public DbSet<SpkBulletin> SpkBulletins => Set<SpkBulletin>();
+
+    // Alarmlar
+    public DbSet<AlertRule> AlertRules => Set<AlertRule>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

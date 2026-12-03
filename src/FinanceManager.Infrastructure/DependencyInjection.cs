@@ -1,7 +1,9 @@
+using FinanceManager.Application.Alerts;
 using FinanceManager.Application.Ipo;
 using FinanceManager.Application.Market;
 using FinanceManager.Application.News;
 using FinanceManager.Application.PersonalFinance;
+using FinanceManager.Infrastructure.Alerts;
 using FinanceManager.Infrastructure.Ipo;
 using FinanceManager.Infrastructure.Market;
 using FinanceManager.Infrastructure.News;
@@ -76,6 +78,18 @@ public static class DependencyInjection
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
         });
         services.AddScoped<IIpoRepository, IpoRepository>();
+
+        // Alarmlar ve Telegram
+        services.AddScoped<IAlertRepository, AlertRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddHttpClient<INotificationChannel, TelegramChannel>(http =>
+            {
+                http.BaseAddress = new Uri("https://api.telegram.org/");
+                http.Timeout = TimeSpan.FromSeconds(15);
+            })
+            // ÖNEMLİ: bot anahtarı istek adresinde. Varsayılan HttpClient logları adresi yazar;
+            // anahtar log dosyalarına düşmesin diye bu istemcinin tüm logları kapalı.
+            .RemoveAllLoggers();
 
         return services;
     }
