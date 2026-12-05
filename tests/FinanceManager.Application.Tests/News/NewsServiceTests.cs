@@ -105,3 +105,28 @@ public class NewsFeedTests
         Assert.True(new NewsFeed("AA", "https://www.aa.com.tr/rss").Accepts("https://www.aa.com.tr/tr/spor/x"));
     }
 }
+
+public class HeadlineDeduplicatorTests
+{
+    private static NewsView N(long id, string source, string title) => new(id, source, title, "https://x.com/" + id, DateTimeOffset.UtcNow);
+
+    [Fact]
+    public void Distinct_KeepsFirstOfSameStoryFromDifferentSources()
+    {
+        var result = HeadlineDeduplicator.Distinct(
+        [
+            N(1, "Dünya", "Avrupa'nın en yoğun 10 havalimanından 3'ü Türkiye'de: İstanbul zirveyi kaptırmadı"),
+            N(2, "Bloomberg HT", "Avrupa'nın en yoğun 10 havalimanından 3'ü Türkiye'de"),
+            N(3, "TRT Haber", "AVRUPA'NIN EN YOĞUN 10 havalimanından 3'ü Türkiye'de"),
+            N(4, "AA", "Ticaret Bakanı Bolat: Türkiye, önemli bir üretim ülkesidir"),
+        ]);
+
+        Assert.Equal([1L, 4L], result.Select(n => n.Id));
+    }
+
+    [Fact]
+    public void Signature_IgnoresCaseAndPunctuation()
+    {
+        Assert.Equal(HeadlineDeduplicator.Signature("Borsa, güne YÜKSELİŞLE başladı!"), HeadlineDeduplicator.Signature("borsa güne yükselişle başladı"));
+    }
+}

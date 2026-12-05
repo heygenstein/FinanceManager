@@ -52,6 +52,7 @@ public class BulletinComposer(
             await tcmb.GetLatestAsync(cancellationToken),
             kap,
             snapshot,
-            (await news.GetLatestAsync(10, cancellationToken)).ToList());
+            // Aynı haberin farklı kaynaklardaki kopyaları ayıklanır; 10 farklı başlık kalır.
+            HeadlineDeduplicator.Distinct(await news.GetLatestAsync(30, cancellationToken)).Take(10).ToList());
     }
 }
