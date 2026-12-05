@@ -1,0 +1,285 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/fraunces/full.css";
+@import "@fontsource-variable/fraunces/full-italic.css";
+@import "@fontsource-variable/ibm-plex-sans/wght.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * SABAH BÜLTENİ tasarım sistemi
+ * Uygulama, her sabah okunan bir gazete gibi davranır.
+ *
+ * - Tipografi: Fraunces (manşet/başlık, serif), IBM Plex Sans (arayüz), IBM Plex Mono (rakamlar)
+ * - Renk: kâğıt + mürekkep. Renk az ve anlamlı: yükseliş yeşili, düşüş kiremit kırmızısı, vurgu lacivert mürekkep.
+ * - Biçim: kart yok, gölge yok, yuvarlak köşe yok. Bölümleri ince/çift/kalın ayraç çizgileri (rule) ayırır.
+ * - "paper" (açık) varsayılan; "dark" gece baskısı.
+ */
+
+@theme inline {
+  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-heading: var(--font-serif);
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-ink: var(--ink);
+  --color-rule: var(--rule);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-brand: var(--brand);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 3px;
+
+  --animate-marquee: marquee var(--marquee-duration, 60s) linear infinite;
+}
+
+/* Kâğıt baskı (varsayılan) */
+:root {
+  --radius: 2px;
+
+  --background: oklch(0.962 0.014 86);      /* gazete kâğıdı */
+  --foreground: oklch(0.2 0.012 60);        /* mürekkep */
+  --ink: oklch(0.2 0.012 60);
+  --rule: oklch(0.2 0.012 60 / 22%);
+  --card: oklch(0.975 0.011 86);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.982 0.009 86);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.2 0.012 60);
+  --primary-foreground: oklch(0.97 0.012 86);
+  --secondary: oklch(0.925 0.016 84);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.928 0.016 84);
+  --muted-foreground: oklch(0.47 0.015 65);
+  --accent: oklch(0.915 0.02 84);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.5 0.17 28);
+  --border: oklch(0.2 0.012 60 / 18%);
+  --input: oklch(0.2 0.012 60 / 28%);
+  --ring: oklch(0.4 0.13 262 / 45%);
+
+  --positive: oklch(0.48 0.11 152);         /* koyu yeşil mürekkep */
+  --negative: oklch(0.52 0.17 30);          /* kiremit */
+  --brand: oklch(0.4 0.13 262);             /* lacivert mürekkep */
+
+  --chart-1: oklch(0.4 0.13 262);
+  --chart-2: oklch(0.48 0.11 152);
+  --chart-3: oklch(0.62 0.12 75);
+  --chart-4: oklch(0.5 0.08 220);
+  --chart-5: oklch(0.52 0.17 30);
+  --chart-6: oklch(0.45 0.1 330);
+  --chart-7: oklch(0.55 0.02 65);
+
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  --paper-grain: 0.05;
+}
+
+/* Gece baskısı */
+.dark {
+  --background: oklch(0.185 0.008 70);
+  --foreground: oklch(0.91 0.018 85);
+  --ink: oklch(0.91 0.018 85);
+  --rule: oklch(0.91 0.018 85 / 20%);
+  --card: oklch(0.205 0.009 70);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.22 0.01 70);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.91 0.018 85);
+  --primary-foreground: oklch(0.19 0.008 70);
+  --secondary: oklch(0.25 0.01 70);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.25 0.01 70);
+  --muted-foreground: oklch(0.66 0.018 80);
+  --accent: oklch(0.26 0.012 70);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.68 0.15 30);
+  --border: oklch(0.91 0.018 85 / 16%);
+  --input: oklch(0.91 0.018 85 / 24%);
+  --ring: oklch(0.74 0.1 255 / 45%);
+
+  --positive: oklch(0.76 0.12 152);
+  --negative: oklch(0.7 0.15 32);
+  --brand: oklch(0.76 0.1 255);
+
+  --chart-1: oklch(0.76 0.1 255);
+  --chart-2: oklch(0.76 0.12 152);
+  --chart-3: oklch(0.8 0.11 80);
+  --chart-4: oklch(0.72 0.08 220);
+  --chart-5: oklch(0.7 0.15 32);
+  --chart-6: oklch(0.72 0.1 330);
+  --chart-7: oklch(0.6 0.02 75);
+
+  --paper-grain: 0.07;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans antialiased;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* Kâğıt dokusu: SVG gürültüsü, çok düşük opaklıkta. Görsel dosya yok, ağ isteği yok. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.2 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-blend-mode: multiply;
+    background-size: 220px;
+    background-color: var(--background);
+  }
+  body::before {
+    /* doku opaklığını tema değişkeniyle ayarlamak için üstte düz renk katmanı */
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--background);
+    opacity: calc(1 - var(--paper-grain) * 4);
+    pointer-events: none;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--brand) 25%, transparent);
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum", "zero";
+  }
+
+  /* Gazete başlıkları: optik boyut ve "yumuşaklık" eksenleri Fraunces'a karakter verir. */
+  .headline {
+    font-family: var(--font-serif);
+    font-variation-settings: "opsz" 144, "SOFT" 30, "WONK" 0;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.02;
+  }
+  .deck {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-variation-settings: "opsz" 24, "SOFT" 50;
+    font-weight: 400;
+  }
+
+  /* Küçük, aralıklı büyük harfli etiket (gazetede bölüm adı / "kicker"). */
+  .kicker {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* Ayraç çizgileri */
+  .rule-t { border-top: 1px solid var(--rule); }
+  .rule-b { border-bottom: 1px solid var(--rule); }
+  .rule-thick { border-top: 3px solid var(--ink); }
+  .rule-double {
+    border-top: 1px solid var(--ink);
+    box-shadow: 0 -4px 0 -3px var(--ink);
+    padding-top: 1px;
+  }
+  .rule-double-b {
+    border-bottom: 4px double var(--ink);
+  }
+
+  /* İçindekiler sayfasındaki gibi noktalı çizgi: "Kira ............ ₺27.500" */
+  .dot-leader {
+    flex: 1;
+    min-width: 1rem;
+    height: 0.9em;
+    margin: 0 0.4rem;
+    background-image: radial-gradient(circle, var(--muted-foreground) 0.75px, transparent 1px);
+    background-size: 5px 5px;
+    background-position: 0 100%;
+    background-repeat: repeat-x;
+    opacity: 0.6;
+  }
+
+  /* Manşet haberinin ilk harfi: büyük başlangıç harfi (drop cap). */
+  .drop-cap::first-letter {
+    float: left;
+    font-family: var(--font-serif);
+    font-variation-settings: "opsz" 144, "SOFT" 0;
+    font-weight: 700;
+    font-size: 3.6em;
+    line-height: 0.82;
+    margin: 0.06em 0.08em 0 0;
+    color: var(--brand);
+  }
+
+  .fade-x {
+    mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  }
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee { animation: none; }
+}

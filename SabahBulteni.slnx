@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SabahBulteni.Domain/SabahBulteni.Domain.csproj" />
+    <Project Path="src/SabahBulteni.Application/SabahBulteni.Application.csproj" />
+    <Project Path="src/SabahBulteni.Infrastructure/SabahBulteni.Infrastructure.csproj" />
+    <Project Path="src/SabahBulteni.Api/SabahBulteni.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SabahBulteni.Application.Tests/SabahBulteni.Application.Tests.csproj" />
+    <Project Path="tests/SabahBulteni.Infrastructure.Tests/SabahBulteni.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

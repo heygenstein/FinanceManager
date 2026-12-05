@@ -481,5 +481,5 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# React build output (npm run build in src/FinanceManager.Client writes here)
-src/FinanceManager.Api/wwwroot/
+# React build output (npm run build in src/SabahBulteni.Client writes here)
+src/SabahBulteni.Api/wwwroot/
