@@ -9,7 +9,7 @@ import { formatPercent, formatPrice } from "@/lib/format"
 import { useNewspaper } from "@/lib/queries"
 import type { NewspaperEdition, NewspaperPage as Page, PageSection, Story } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { ReaderProvider, useReaderLink } from "./newspaper-reader"
+import { ReaderProvider, useOpenReader, useReaderLink } from "./newspaper-reader"
 
 const sectionNames: Record<PageSection, string> = {
   front: "Manşet",
@@ -225,13 +225,13 @@ function FrontPage({ edition, page, onGo }: { edition: NewspaperEdition; page: P
     <div className="space-y-8">
       {page.lead ? (
         <article className="grid gap-6 lg:grid-cols-12">
-          <Photo src={page.lead.imageUrl} className="aspect-[16/9] lg:col-span-7" eager />
+          <StoryPhoto story={page.lead} className="aspect-[16/9] lg:col-span-7" eager />
           <div className="flex flex-col justify-center lg:col-span-5">
             <Kicker story={page.lead} label="Manşet" />
             <h2 className="headline mt-2 text-4xl leading-[1.05] md:text-5xl">
               <StoryLink story={page.lead} />
             </h2>
-            {page.lead.summary && <p className="deck mt-3 text-lg text-muted-foreground">{page.lead.summary}</p>}
+            {page.lead.summary && <Summary story={page.lead} className="deck mt-3 text-lg" />}
             <Byline story={page.lead} />
           </div>
         </article>
@@ -246,7 +246,7 @@ function FrontPage({ edition, page, onGo }: { edition: NewspaperEdition; page: P
         <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
           {page.stories.map((s) => (
             <article key={s.url} className="flex flex-col">
-              <Photo src={s.imageUrl} className="aspect-[3/2]" />
+              <StoryPhoto story={s} className="aspect-[3/2]" />
               <div className="mt-2 flex items-baseline justify-between gap-2">
                 <span className="kicker text-[10px] text-brand">{sectionNames[sectionFor(s)]}</span>
                 {pageOf(s) && (
@@ -275,13 +275,13 @@ function SectionPage({ edition, page }: { edition: NewspaperEdition; page: Page 
   return (
     <div className="space-y-8">
       <article className="grid gap-6 lg:grid-cols-12">
-        <Photo src={page.lead.imageUrl} className="aspect-[16/9] lg:col-span-8" eager />
+        <StoryPhoto story={page.lead} className="aspect-[16/9] lg:col-span-8" eager />
         <div className="lg:col-span-4">
           <Kicker story={page.lead} label={sectionNames[page.section]} />
           <h2 className="headline mt-2 text-3xl leading-[1.08] md:text-4xl">
             <StoryLink story={page.lead} />
           </h2>
-          {page.lead.summary && <p className="deck mt-3 text-muted-foreground">{page.lead.summary}</p>}
+          {page.lead.summary && <Summary story={page.lead} className="deck mt-3" />}
           <Byline story={page.lead} />
         </div>
       </article>
@@ -312,12 +312,12 @@ function SectionPage({ edition, page }: { edition: NewspaperEdition; page: Page 
 function StoryCard({ story, wide }: { story: Story; wide?: boolean }) {
   return (
     <article className={cn("flex flex-col", wide && "sm:col-span-2")}>
-      <Photo src={story.imageUrl} className="aspect-[3/2]" />
+      <StoryPhoto story={story} className="aspect-[3/2]" />
       <Kicker story={story} className="mt-2" />
       <h3 className="headline mt-1 text-xl leading-snug">
         <StoryLink story={story} />
       </h3>
-      {story.summary && <p className="mt-1.5 line-clamp-3 text-sm text-muted-foreground">{story.summary}</p>}
+      {story.summary && <Summary story={story} className="mt-1.5 line-clamp-3 text-sm" />}
     </article>
   )
 }
@@ -374,36 +374,46 @@ function Kicker({ story, label, className }: { story: Story; label?: string; cla
 }
 
 function Byline({ story }: { story: Story }) {
+  const open = useOpenReader()
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-muted-foreground">
-      {story.sources.map((s, i) => (
-        <span key={s.source}>
-          {i > 0 && "· "}
-          <a href={s.url} target="_blank" rel="noreferrer" className="hover:text-foreground hover:underline">
-            {s.source}
-          </a>
-        </span>
-      ))}
-      <span>· {ago(story.publishedAt)}</span>
+      <span>
+        {story.sources.map((s) => s.source).join(" · ")} · {ago(story.publishedAt)}
+      </span>
+      <button type="button" onClick={() => open(story)} className="ml-1 font-sans text-xs font-medium text-brand hover:underline">
+        Devamını oku →
+      </button>
     </div>
   )
 }
 
-// Fotoğraf haber sitesinin kendi sunucusundan gösterilir. Yüklenmezse yerine gazete dokusunda boş bir kutu kalmaz: kutu kaybolur.
-function Photo({ src, className, eager }: { src: string | null; className?: string; eager?: boolean }) {
-  const [failed, setFailed] = useState(false)
-  if (!src || failed) return null
+// Özete tıklamak da haberi açar.
+function Summary({ story, className }: { story: Story; className?: string }) {
+  const open = useOpenReader()
   return (
-    <div className={cn("overflow-hidden bg-muted", className)}>
+    <p onClick={() => open(story)} className={cn("cursor-pointer text-muted-foreground transition-colors hover:text-foreground", className)}>
+      {story.summary}
+    </p>
+  )
+}
+
+// Fotoğrafa tıklamak da haberi açar.
+// Fotoğraf haber sitesinin kendi sunucusundan gösterilir; tıklayınca haber açılır. Yüklenemezse kutu kaybolur (boş kutu kalmaz).
+function StoryPhoto({ story, className, eager }: { story: Story; className?: string; eager?: boolean }) {
+  const link = useReaderLink(story)
+  const [failed, setFailed] = useState(false)
+  if (!story.imageUrl || failed) return null
+  return (
+    <a {...link} aria-label={story.title} className={cn("block overflow-hidden bg-muted", className)}>
       <img
-        src={src}
+        src={story.imageUrl}
         alt=""
         loading={eager ? "eager" : "lazy"}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className="size-full object-cover grayscale-[15%] sepia-[8%] transition duration-500 hover:grayscale-0 hover:sepia-0"
+        className="size-full object-cover grayscale-[15%] sepia-[8%] transition duration-500 hover:scale-[1.02] hover:grayscale-0 hover:sepia-0"
       />
-    </div>
+    </a>
   )
 }
 
@@ -628,7 +638,11 @@ function DealsPage({ page }: { page: Page }) {
           const deal = parseDeal(story)
           return (
             <article key={story.url} className="flex flex-col border-t-2 border-ink pt-3">
-              {story.imageUrl && <DealPhoto src={story.imageUrl} />}
+              {story.imageUrl && (
+                <DealLink story={story}>
+                  <DealPhoto src={story.imageUrl} />
+                </DealLink>
+              )}
               <div className="mt-2 flex items-baseline justify-between gap-3">
                 <span className="kicker text-[10px] text-brand">{deal.store ?? story.sources[0]?.source}</span>
                 <span className="font-mono text-[10px] text-muted-foreground">{ago(story.publishedAt)}</span>

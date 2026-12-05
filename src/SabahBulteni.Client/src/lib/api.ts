@@ -94,7 +94,8 @@ export const api = {
   unreadCount: () => request<{ count: number }>("/notifications/unread-count"),
   markAllRead: () => request<void>("/notifications/read-all", { method: "POST" }),
   newspaper: () => request<NewspaperEdition>("/newspaper"),
-  article: (url: string) => request<ArticleView>(`/newspaper/article?url=${encodeURIComponent(url)}`),
+  // Haberin bütün kaynakları gönderilir; metni alınabilen ilk kaynak okunur.
+  article: (urls: string[]) => request<ArticleView>(`/newspaper/article?${urls.map((u) => `url=${encodeURIComponent(u)}`).join("&")}`),
   newsletterStatus: () => request<NewsletterStatus>("/newsletter/status"),
   newsletterIssues: () => request<NewsletterIssue[]>("/newsletter/issues"),
   subscribers: () => request<SubscriberView[]>("/newsletter/subscribers"),

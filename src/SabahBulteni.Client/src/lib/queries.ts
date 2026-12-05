@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { api } from "./api"
-import type { ChartRange, CreateAlertRule, CreateTransaction, DisclosureScope, Transaction, WatchlistEntry } from "./types"
+import type { Story, ChartRange, CreateAlertRule, CreateTransaction, DisclosureScope, Transaction, WatchlistEntry } from "./types"
 
 // TanStack Query: sunucu verisini önbellekler, arka planda tazeler, yükleniyor/hata durumlarını yönetir.
 // Bir kayıt değişince ilgili sorguları "geçersiz" sayarız (invalidate); ekranlar kendiliğinden yenilenir.
@@ -269,7 +269,12 @@ export function useNewsletterActions() {
 
 // Haberler 15 dakikada bir yenilenir; gazete de o sıklıkta tazelenir.
 // Haberin tamamı: sayfa kaynaktan okunup çevrildiği için ilk açılış birkaç saniye sürebilir; sonra bellekte.
-export const useArticle = (url: string | null) =>
-  useQuery({ queryKey: ["article", url], queryFn: () => api.article(url!), enabled: !!url, staleTime: Infinity, retry: false })
+export const useArticle = (story: Story) =>
+  useQuery({
+    queryKey: ["article", story.url],
+    queryFn: () => api.article([story.url, ...story.sources.map((s) => s.url)]),
+    staleTime: Infinity,
+    retry: false,
+  })
 
 export const useNewspaper = () => useQuery({ queryKey: ["newspaper"], queryFn: api.newspaper, staleTime: 5 * 60_000, refetchInterval: 15 * 60_000 })

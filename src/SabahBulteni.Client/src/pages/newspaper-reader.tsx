@@ -1,6 +1,6 @@
 import { formatDistanceToNowStrict, parseISO } from "date-fns"
 import { tr } from "date-fns/locale"
-import { ExternalLink, X } from "lucide-react"
+import { X } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -21,6 +21,9 @@ export function ReaderProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// Broşürü kod içinden açmak için (özete ya da karta tıklayınca).
+export const useOpenReader = () => useContext(ReaderContext)
+
 // <a> olarak kalır (adres görünür, yeni sekmede açılabilir); sıradan tıklama okuma panelini açar.
 export function useReaderLink(story: Story) {
   const open = useContext(ReaderContext)
@@ -36,12 +39,13 @@ export function useReaderLink(story: Story) {
   }
 }
 
+// Haber, gazetenin ortasında küçük bir broşür gibi açılır; gazete arkada görünmeye devam eder.
 function ArticleReader({ story, onClose }: { story: Story; onClose: () => void }) {
-  const { data, isLoading, isError } = useArticle(story.url)
+  const { data, isLoading, isError } = useArticle(story)
   const reduceMotion = useReducedMotion()
   const panel = useRef<HTMLDivElement>(null)
 
-  // Açıkken arka sayfa kaymaz, Esc kapatır; ok tuşları gazeteyi çevirmesin diye odak panelde.
+  // Açıkken arka sayfa kaymaz, Esc kapatır; ok tuşları gazeteyi çevirmesin diye odak broşürde.
   useEffect(() => {
     panel.current?.focus()
     const overflow = document.body.style.overflow
@@ -59,9 +63,9 @@ function ArticleReader({ story, onClose }: { story: Story; onClose: () => void }
   const translated = !!story.originalTitle || !!article.translated
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 [perspective:1600px] sm:p-6">
       <motion.div
-        className="absolute inset-0 bg-black/45"
+        className="absolute inset-0 bg-black/30 backdrop-blur-[2px]"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -73,39 +77,34 @@ function ArticleReader({ story, onClose }: { story: Story; onClose: () => void }
         aria-modal="true"
         aria-label={story.title}
         tabIndex={-1}
-        initial={{ x: "100%" }}
-        animate={{ x: 0 }}
-        exit={{ x: "100%" }}
-        transition={{
-          duration: reduceMotion ? 0 : 0.35,
-          ease: [0.32, 0.72, 0, 1],
-        }}
-        className="absolute inset-y-0 right-0 flex w-full max-w-[760px] flex-col border-l border-rule bg-card shadow-2xl outline-none"
+        // Katlı broşür açılır gibi: hafif eğik ve küçük gelir, düzleşerek yerine oturur.
+        initial={{ opacity: 0, scale: 0.92, rotateX: 10, y: 24 }}
+        animate={{ opacity: 1, scale: 1, rotateX: 0, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, rotateX: -6, y: 12 }}
+        transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
+        style={{ transformOrigin: "50% 0%" }}
+        className="relative flex max-h-[90vh] w-full max-w-[680px] flex-col border border-rule bg-card shadow-[0_30px_80px_-20px_rgba(0,0,0,0.55)] outline-none"
       >
-        <header className="flex items-center gap-3 border-b-2 border-ink px-5 py-3 md:px-10">
-          <span className="kicker text-[10px] text-brand">{story.sources.map((s) => s.source).join(" · ")}</span>
-          <span className="font-mono text-[10px] text-muted-foreground">{ago(story.publishedAt)}</span>
+        {/* Broşürün katlanma izi */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1/3 h-px bg-gradient-to-r from-transparent via-black/10 to-transparent" />
+
+        <header className="flex items-center gap-3 border-b-2 border-ink px-5 py-2.5 sm:px-8">
+          <span className="headline text-base">Sabah Bülteni</span>
+          <span className="kicker truncate text-[10px] text-brand">{story.sources.map((s) => s.source).join(" · ")}</span>
+          <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">{ago(story.publishedAt)}</span>
           {translated && <span className="kicker border border-rule px-1 text-[10px] text-muted-foreground normal-case">çeviri</span>}
-          <a
-            href={story.url}
-            target="_blank"
-            rel="noreferrer"
-            className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
-          >
-            Kaynakta aç <ExternalLink className="size-3" />
-          </a>
           <button
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="-mr-2 rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="-mr-2 ml-auto rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="size-5" />
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-5 pt-8 pb-16 md:px-10">
-          <h1 className="headline text-3xl leading-tight tracking-tight md:text-4xl">{story.title}</h1>
+        <div className="overflow-y-auto px-5 pt-6 pb-10 sm:px-8">
+          <h1 className="headline text-2xl leading-tight tracking-tight sm:text-3xl">{story.title}</h1>
           {story.originalTitle && <p className="mt-2 text-sm text-muted-foreground italic">{story.originalTitle}</p>}
           {article.byline && <p className="kicker mt-3 text-[10px] text-muted-foreground">{article.byline}</p>}
 
@@ -123,10 +122,10 @@ function ArticleReader({ story, onClose }: { story: Story; onClose: () => void }
           )}
 
           {data?.complete && (
-            <footer className="mt-12 border-t border-rule pt-3 text-xs text-muted-foreground">
-              Metin {story.sources[0]?.source ?? "kaynağın"} sitesinden alınmıştır
+            <footer className="mt-10 border-t border-rule pt-3 text-xs text-muted-foreground">
+              Metin {data.source} sitesinden alınmıştır
               {data.translated ? " ve bilgisayarında makine çevirisiyle Türkçeye çevrilmiştir; hatalar olabilir" : ""}.{" "}
-              <a href={story.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+              <a href={data.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
                 Haberin aslı
               </a>
             </footer>
@@ -196,9 +195,9 @@ function Unavailable({ story }: { story: Story }) {
     <div className="mt-6">
       {story.summary && <p className="text-[17px] leading-[1.7]">{story.summary}</p>}
       <Notice>
-        Bu haberin tamamı burada açılamadı (abonelik gerektiren, video ya da galeri sayfası olabilir).{" "}
-        <a href={story.url} target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-2">
-          Kaynakta oku
+        Kaynak bu haberin tamamını yalnızca kendi sitesinde gösteriyor (abonelik, video ya da galeri sayfası); burada özetini okuyabilirsin.{" "}
+        <a href={story.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+          Haberin aslı
         </a>
       </Notice>
     </div>

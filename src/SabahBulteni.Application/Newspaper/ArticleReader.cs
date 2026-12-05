@@ -12,6 +12,55 @@ public class ArticleReader(INewsRepository news, IArticleFetcher fetcher, ITrans
     public const int MinimumTextLength = 600;
     public const int MaxBlocks = 80;
 
+    public const int MaxSourcesTried = 4;
+    public const int StoriesPrepared = 20;
+
+    // Önceden okunacak haberler, gazetedeki sırasıyla: önce ön sayfa (manşet ve bölümlerden seçmeler),
+    // sonra her sayfanın manşeti ve ilk üç haberi. Fırsatlar zaten Türkçe ve kısa; hızlı açılır.
+    public static IReadOnlyList<Story> StoriesToPrepare(NewspaperEdition edition)
+        => edition.Pages
+            .Where(p => p.Section != "deals")
+            .SelectMany(p => new[] { p.Lead }.Concat(p.Stories.Take(p.Section == "front" ? 8 : 3)))
+            .OfType<Story>()
+            .DistinctBy(s => s.Url)
+            .Take(StoriesPrepared)
+            .ToList();
+
+    // Okunan ve çevrilen metin 6 saat bellekte kalır; her senkronda yalnızca yeni haberler okunur.
+    public async Task<int> PrepareAsync(NewspaperEdition edition, CancellationToken cancellationToken = default)
+    {
+        var ready = 0;
+        foreach (var story in StoriesToPrepare(edition))
+        {
+            try
+            {
+                var view = await ReadStoryAsync([story.Url, .. story.Sources.Select(s => s.Url)], cancellationToken);
+                if (view?.Complete == true) ready++;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogDebug(ex, "Haber önceden okunamadı");
+            }
+        }
+        logger.LogInformation("Gazetenin öne çıkan haberlerinden {Ready} tanesi okunmaya hazır", ready);
+        return ready;
+    }
+
+    // Aynı haberi birden çok kaynak verdiyse sırayla dener: biri abonelik duvarlıysa (FT) ya da okunamıyorsa
+    // metin diğerinden alınır. Hiçbiri tam değilse ilk okunabilen sonucu (özetiyle) döner.
+    public async Task<ArticleView?> ReadStoryAsync(IReadOnlyList<string> urls, CancellationToken cancellationToken = default)
+    {
+        ArticleView? first = null;
+        foreach (var url in urls.Distinct().Take(MaxSourcesTried))
+        {
+            var view = await ReadAsync(url, cancellationToken);
+            if (view is null) continue;
+            if (view.Complete) return view;
+            first ??= view;
+        }
+        return first;
+    }
+
     public async Task<ArticleView?> ReadAsync(string url, CancellationToken cancellationToken = default)
     {
         var article = await news.GetByUrlAsync(url, cancellationToken);

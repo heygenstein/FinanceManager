@@ -24,7 +24,7 @@ public partial class ArticleFetcher(HttpClient http, ILogger<ArticleFetcher> log
         var article = new SmartReader.Reader(url, html).GetArticle();
         var image = HttpsOrNull(article.FeaturedImage) ?? OgImage(html);
         return article.IsReadable
-            ? new FetchedArticle(image, Clean(article.Byline), Blocks(article.Content))
+            ? new FetchedArticle(image, Byline(article.Byline), Blocks(article.Content))
             : new FetchedArticle(image, null, []);
     }
 
@@ -46,6 +46,7 @@ public partial class ArticleFetcher(HttpClient http, ILogger<ArticleFetcher> log
             var text = Clean(element.TextContent);
             if (text is null || text.Length < 2) continue;
             if (text.Length < 120 && PhotoCredit().IsMatch(text)) continue;   // "Matthew G Eddy/Shutterstock"
+            if (text.Length < 60 && NameSlashOutlet().IsMatch(text)) continue;  // "Mat Smith/Engadget"
             var kind = element.LocalName switch
             {
                 "h2" or "h3" or "h4" => "h",
@@ -111,6 +112,15 @@ public partial class ArticleFetcher(HttpClient http, ILogger<ArticleFetcher> log
         return !(b[0] is 10 or 127 or 0 || (b[0] == 172 && b[1] is >= 16 and <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254));
     }
 
+    // "By Jane Doe" -> "Jane Doe"; yalnızca "By" ya da çok uzun (paragraf sanılmış) yazar satırı gösterilmez.
+    public static string? Byline(string? byline)
+    {
+        var text = Clean(byline);
+        if (text is null) return null;
+        if (text.StartsWith("by ", StringComparison.OrdinalIgnoreCase)) text = text[3..].Trim();
+        return text.Length is < 3 or > 80 || text.Equals("by", StringComparison.OrdinalIgnoreCase) ? null : text;
+    }
+
     private static string? HttpsOrNull(string? url)
         => url is { Length: < 600 } && Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == "https" ? uri.ToString() : null;
 
@@ -119,6 +129,10 @@ public partial class ArticleFetcher(HttpClient http, ILogger<ArticleFetcher> log
 
     [GeneratedRegex(@"(Getty Images|Shutterstock|Reuters|AP Photo|AFP|Bloomberg via|Image credit|Photo(graph)? by|Photo:|Credit:|Anadolu Ajansı|\bİHA\b|\bDHA\b)", RegexOptions.IgnoreCase)]
     private static partial Regex PhotoCredit();
+
+    // Fotoğraf altı künyesi: "Mat Smith/Engadget", "J. Doe / Getty" (cümle değil: nokta, virgül yok).
+    [GeneratedRegex(@"^[\p{L}][\p{L}.'\- ]{1,40}\s?/\s?[\p{L}][\p{L}.&'\- ]{1,30}$")]
+    private static partial Regex NameSlashOutlet();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();

@@ -78,6 +78,50 @@ public class ArticleReaderTests
     }
 
     [Fact]
+    public async Task ReadStory_FallsBackToTheNextSource_WhenTheFirstIsPaywalled()
+    {
+        var ft = Article("en");
+        ft.Url = "https://ft.com/a";
+        var bbc = Article("en");
+        bbc.Url = "https://bbc.com/b";
+        var pages = new UrlPages(new()
+        {
+            ["https://ft.com/a"] = new FetchedArticle(null, null, [new("p", "Subscribe to read.")]),
+            ["https://bbc.com/b"] = new FetchedArticle(null, null, [new("p", LongParagraph)]),
+        });
+        var reader = new ArticleReader(new NewsTranslationTests.Repository(ft, bbc), pages,
+            new NewsTranslationTests.Translator(texts => texts.ToList()), new MemoryCache(new MemoryCacheOptions()), NullLogger<ArticleReader>.Instance);
+
+        var view = await reader.ReadStoryAsync(["https://ft.com/a", "https://bbc.com/b"]);
+
+        Assert.True(view!.Complete);
+        Assert.Equal("https://bbc.com/b", view.Url);
+    }
+
+    [Fact]
+    public void StoriesToPrepare_FrontPageFirst_WithoutDealsOrRepeats()
+    {
+        Story S(string url, NewsSection section = NewsSection.Technology) => new(url, null, null, section, DateTimeOffset.UnixEpoch, url, [new("X", url)]);
+        var lead = S("lead");
+        var edition = new NewspaperEdition(default, 1, default, "", null, [], null, [], null!,
+        [
+            new NewspaperPage(1, "front", "Manşet", lead, [S("h1"), S("h2")], []),
+            new NewspaperPage(2, "technology", "Teknoloji", S("t-lead"), [S("t1"), S("h1"), S("t2"), S("t3"), S("t4")], [S("brief")]),
+            new NewspaperPage(8, "deals", "Fırsatlar", S("d-lead", NewsSection.Deals), [], []),
+        ]);
+
+        var urls = ArticleReader.StoriesToPrepare(edition).Select(s => s.Url);
+
+        Assert.Equal(["lead", "h1", "h2", "t-lead", "t1", "t2"], urls);
+    }
+
+    private sealed class UrlPages(Dictionary<string, FetchedArticle> pages) : IArticleFetcher
+    {
+        public Task<FetchedArticle?> FetchAsync(string url, CancellationToken cancellationToken = default) => Task.FromResult(pages.GetValueOrDefault(url));
+        public Task<string?> FetchImageAsync(string url, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+    }
+
+    [Fact]
     public async Task Read_UnknownAddress_IsRefused()
     {
         var pages = new Pages(null);
