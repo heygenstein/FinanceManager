@@ -75,7 +75,7 @@ public class NewsPreparationTests
 
 public class NewsTranslationTests
 {
-    private sealed class Repository(params NewsArticle[] pending) : INewsRepository
+    internal sealed class Repository(params NewsArticle[] pending) : INewsRepository
     {
         public List<NewsArticle> Saved { get; } = [];
         public Task<IReadOnlyList<NewsArticle>> GetPendingTranslationAsync(int limit, CancellationToken cancellationToken = default)
@@ -89,9 +89,10 @@ public class NewsTranslationTests
         public Task<IReadOnlyList<NewsArticle>> GetLatestAsync(int limit, NewsSection? section = null, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<NewsArticle>>([]);
         public Task<IReadOnlyList<NewsArticle>> GetSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<NewsArticle>>([]);
         public Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff, CancellationToken cancellationToken = default) => Task.FromResult(0);
+        public Task<NewsArticle?> GetByUrlAsync(string url, CancellationToken cancellationToken = default) => Task.FromResult(pending.FirstOrDefault(a => a.Url == url));
     }
 
-    private sealed class Translator(Func<IReadOnlyList<string>, IReadOnlyList<string>?> translate) : ITranslator
+    internal sealed class Translator(Func<IReadOnlyList<string>, IReadOnlyList<string>?> translate) : ITranslator
     {
         public List<IReadOnlyList<string>> Requests { get; } = [];
         public Task<IReadOnlyList<string>?> TranslateAsync(IReadOnlyList<string> texts, CancellationToken cancellationToken = default)
@@ -99,6 +100,12 @@ public class NewsTranslationTests
             Requests.Add(texts);
             return Task.FromResult(translate(texts));
         }
+    }
+
+    private sealed class NoPages : IArticleFetcher
+    {
+        public Task<FetchedArticle?> FetchAsync(string url, CancellationToken cancellationToken = default) => Task.FromResult<FetchedArticle?>(null);
+        public Task<string?> FetchImageAsync(string url, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
     }
 
     private sealed class NoFeeds : INewsFeedSource
@@ -110,7 +117,7 @@ public class NewsTranslationTests
         new() { Title = title, Summary = summary, Language = "en", NeedsTranslation = true, Url = "https://x.com/" + title };
 
     private static NewsService Service(INewsRepository repository, ITranslator translator) =>
-        new(new NoFeeds(), repository, translator, TimeProvider.System, NullLogger<NewsService>.Instance);
+        new(new NoFeeds(), repository, translator, new NoPages(), TimeProvider.System, NullLogger<NewsService>.Instance);
 
     [Fact]
     public async Task TranslatePending_TranslatesTitleAndSummary_KeepsOriginalTitle()
@@ -155,4 +162,13 @@ public class GuideFilterTests
     [InlineData("Samsung Galaxy S25 faces US import ban over a single camera feature")]
     [InlineData("Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress")]
     public void IsJunk_KeepsNews(string title) => Assert.False(HeadlineQuality.IsJunk(title));
+}
+
+public class ImageQualityTests
+{
+    [Theory]
+    [InlineData("https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/6acd/live/x.jpg", "https://ichef.bbci.co.uk/ace/standard/976/cpsprodpb/6acd/live/x.jpg")]
+    [InlineData("https://image.hurimg.com/i/hurriyet/90/620x350/6b13.jpg", "https://image.hurimg.com/i/hurriyet/90/1200x675/6b13.jpg")]
+    [InlineData("https://cdn.arstechnica.net/wp-content/uploads/2026/12/a-1152x648.jpg", "https://cdn.arstechnica.net/wp-content/uploads/2026/12/a-1152x648.jpg")]
+    public void Upgrade_UsesTheLargeVersion(string url, string expected) => Assert.Equal(expected, ImageQuality.Upgrade(url));
 }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using FinanceManager.Application.News;
 using FinanceManager.Domain.News;
 
 namespace FinanceManager.Application.Newspaper;
@@ -142,7 +143,7 @@ public static class StoryClusterer
         return new Story(
             main.Title,
             main.Summary ?? items.FirstOrDefault(a => a.Summary is not null)?.Summary,
-            main.ImageUrl ?? items.FirstOrDefault(a => a.ImageUrl is not null)?.ImageUrl,
+            ImageQuality.Upgrade(main.ImageUrl ?? items.FirstOrDefault(a => a.ImageUrl is not null)?.ImageUrl),
             main.Section,
             items.Max(a => a.PublishedAt),
             main.Url,

@@ -72,7 +72,11 @@ public static partial class RssParser
         var candidates = new List<string?>
         {
             item.Elements("enclosure").FirstOrDefault(e => ((string?)e.Attribute("type") ?? "image").StartsWith("image"))?.Attribute("url")?.Value,
-            item.Elements(Media + "content").FirstOrDefault(e => ((string?)e.Attribute("medium") ?? (string?)e.Attribute("type") ?? "image").StartsWith("image"))?.Attribute("url")?.Value,
+            // Birden çok boyut varsa en genişi (The Guardian: 140 ve 460 piksel).
+            item.Elements(Media + "content")
+                .Where(e => ((string?)e.Attribute("medium") ?? (string?)e.Attribute("type") ?? "image").StartsWith("image"))
+                .OrderByDescending(e => int.TryParse((string?)e.Attribute("width"), out var width) ? width : 0)
+                .FirstOrDefault()?.Attribute("url")?.Value,
             item.Elements(Media + "thumbnail").FirstOrDefault()?.Attribute("url")?.Value,
             item.Descendants(Media + "content").FirstOrDefault()?.Attribute("url")?.Value,
             ImgSrc().Match(description) is { Success: true } m ? m.Groups[1].Value : null,

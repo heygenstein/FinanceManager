@@ -3,7 +3,8 @@ using Microsoft.Extensions.Logging;
 
 namespace FinanceManager.Application.News;
 
-public class NewsService(INewsFeedSource source, INewsRepository repository, ITranslator translator, TimeProvider time, ILogger<NewsService> logger)
+public class NewsService(
+    INewsFeedSource source, INewsRepository repository, ITranslator translator, IArticleFetcher pages, TimeProvider time, ILogger<NewsService> logger)
 {
     // Ücretsiz, herkese açık RSS akışları. Aynı haberi kaç kaynağın verdiği, haberin önemini belirler (bkz. StoryClusterer).
     public static readonly IReadOnlyList<NewsFeed> Feeds =
@@ -29,8 +30,10 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, ITr
         // Dünya ekonomisi (İngilizce, Türkçeye çevrilir)
         new("BBC", "https://feeds.bbci.co.uk/news/business/rss.xml", NewsSection.WorldEconomy, Language: "en"),
         new("CNBC", "https://www.cnbc.com/id/10000664/device/rss/rss.html", NewsSection.WorldEconomy, Language: "en"),
+        new("CNBC", "https://www.cnbc.com/id/20910258/device/rss/rss.html", NewsSection.WorldEconomy, Language: "en"),
+        // FT'nin haber sayfaları abonelere açık (metin ve fotoğraf alınamaz); yalnızca piyasa başlıkları,
+        // başka kaynaklarla birleşen haberlerin önemini belirlemek için.
         new("Financial Times", "https://www.ft.com/markets?format=rss", NewsSection.WorldEconomy, Language: "en"),
-        new("Financial Times", "https://www.ft.com/global-economy?format=rss", NewsSection.WorldEconomy, Language: "en"),
 
         // Spor (Türkiye)
         new("AA", "https://www.aa.com.tr/tr/rss/default?cat=spor", NewsSection.Sports),
@@ -50,6 +53,7 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, ITr
 
     public const int RetentionDays = 14;
     public const int TranslationBatch = 120;
+    public const int MaxImageLookupsPerFeed = 20;
 
     public async Task<int> SyncAsync(CancellationToken cancellationToken = default)
     {
@@ -61,6 +65,7 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, ITr
             {
                 var fetched = await source.GetAsync(feed, cancellationToken);
                 var articles = Prepare(feed, fetched);
+                await AddMissingImagesAsync(articles, cancellationToken);
                 if (feed.Filter != FeedFilter.None)
                     logger.LogInformation("{Source} süzgeci: {Kept}/{Total} haber alındı", feed.Source, articles.Count, fetched.Count);
                 added += await repository.AddNewAsync(articles, cancellationToken);
@@ -93,12 +98,30 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, ITr
             .Select(a =>
             {
                 a.Title = HeadlineQuality.Clean(a.Title);
+                a.ImageUrl = ImageQuality.Upgrade(a.ImageUrl);
                 a.Section = feed.Section;
                 a.Language = feed.Language;
                 a.NeedsTranslation = feed.Language != "tr";
                 return a;
             })
             .ToList();
+
+    // Kapak fotoğrafı aranmış haberler (uygulama açık kaldıkça). Her haber bir kez denenir; bulunan fotoğraf
+    // AddNewAsync ile kayda işlenir. Uygulama yeniden başlarsa fotoğrafı hâlâ olmayanlar bir kez daha denenir.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> ImageLookups = new();
+
+    // Akışı fotoğraf vermeyen haberler (Hacker News, Teknoblog, CNBC, FT) için sayfanın kapak fotoğrafı (og:image).
+    // Spor akışlarının hepsi fotoğraflı.
+    private async Task AddMissingImagesAsync(IReadOnlyList<NewsArticle> articles, CancellationToken cancellationToken)
+    {
+        var fresh = articles
+            .Where(a => a.ImageUrl is null && a.Section != NewsSection.Sports && ImageLookups.TryAdd(a.Url, 0))
+            .Take(MaxImageLookupsPerFeed)
+            .ToList();
+        if (fresh.Count == 0) return;
+        await Parallel.ForEachAsync(fresh, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
+            async (article, ct) => article.ImageUrl = ImageQuality.Upgrade(await pages.FetchImageAsync(article.Url, ct)));
+    }
 
     // Çeviri bekleyen haberleri yerel çeviri sunucusuna gönderir. Sunucu kapalıysa haberler İngilizce görünür
     // ve bir sonraki senkronda (15 dk) yeniden denenir.

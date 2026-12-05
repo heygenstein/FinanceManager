@@ -50,6 +50,7 @@ public interface INewsRepository
     Task<IReadOnlyList<NewsArticle>> GetPendingTranslationAsync(int limit, CancellationToken cancellationToken = default);
     Task SaveTranslationsAsync(IReadOnlyList<NewsArticle> articles, CancellationToken cancellationToken = default);
     Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff, CancellationToken cancellationToken = default);
+    Task<NewsArticle?> GetByUrlAsync(string url, CancellationToken cancellationToken = default);
 }
 
 // Arayüze giden şekiller

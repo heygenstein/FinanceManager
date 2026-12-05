@@ -71,6 +71,14 @@ public static class DependencyInjection
             // Bazı siteler (The Guardian) Accept başlığı olmayan isteği reddeder.
             http.DefaultRequestHeaders.Accept.ParseAdd("application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.8");
         });
+        // Haberin tamamı (gazetedeki okuma paneli) ve fotoğrafsız haberlerin kapak fotoğrafı.
+        services.AddHttpClient<IArticleFetcher, ArticleFetcher>(http =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(15);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36");
+            http.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml;q=0.9,*/*;q=0.8");
+            http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9,tr;q=0.8");
+        });
         services.AddScoped<IDisclosureRepository, DisclosureRepository>();
         services.AddScoped<INewsRepository, NewsRepository>();
 

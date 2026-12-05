@@ -65,6 +65,12 @@ public class NewsRepository(IDbContextFactory<FinanceDbContext> dbFactory) : INe
         return fresh.Count;
     }
 
+    public async Task<NewsArticle?> GetByUrlAsync(string url, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        return await db.NewsArticles.AsNoTracking().Where(a => a.Url == url).OrderByDescending(a => a.PublishedAt).FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<NewsArticle>> GetLatestAsync(int limit, NewsSection? section = null, CancellationToken cancellationToken = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);

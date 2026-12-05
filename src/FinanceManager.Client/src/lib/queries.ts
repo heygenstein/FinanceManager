@@ -268,4 +268,8 @@ export function useNewsletterActions() {
 // --- Gazete ---
 
 // Haberler 15 dakikada bir yenilenir; gazete de o sıklıkta tazelenir.
+// Haberin tamamı: sayfa kaynaktan okunup çevrildiği için ilk açılış birkaç saniye sürebilir; sonra bellekte.
+export const useArticle = (url: string | null) =>
+  useQuery({ queryKey: ["article", url], queryFn: () => api.article(url!), enabled: !!url, staleTime: Infinity, retry: false })
+
 export const useNewspaper = () => useQuery({ queryKey: ["newspaper"], queryFn: api.newspaper, staleTime: 5 * 60_000, refetchInterval: 15 * 60_000 })

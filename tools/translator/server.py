@@ -97,6 +97,18 @@ def sentence_case(title: str) -> str:
     return " ".join(fix(i, w) for i, w in enumerate(words))
 
 
+# Modelin sözlüğünde £, € ve ¥ yok ("⁇" çıkıyor); çeviriden önce kelimeyle yazılır: "£2.5bn" -> "2.5bn pounds".
+CURRENCY_WORDS = {"£": "pounds", "€": "euros", "¥": "yen"}
+CURRENCY = re.compile(r"([£€¥])\s?(\d[\d.,]*(?:\s?(?:bn|m|k|tn|billion|million|trillion)\b)?)")
+
+
+def spell_currencies(text: str) -> str:
+    text = CURRENCY.sub(lambda m: f"{m.group(2)} {CURRENCY_WORDS[m.group(1)]}", text)
+    for symbol, word in CURRENCY_WORDS.items():
+        text = text.replace(symbol, word.rstrip("s"))
+    return text
+
+
 def split_sentences(text: str) -> list[str]:
     return [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"“])", text.strip()) if s]
 
@@ -109,7 +121,7 @@ def translate_all(texts: list[str]) -> list[str]:
     pieces, owners = [], []
     for i, t in enumerate(texts):
         for s in split_sentences(t) or [t]:
-            pieces.append(sentence_case(s))
+            pieces.append(sentence_case(spell_currencies(s)))
             owners.append(i)
 
     tokens = [source.encode(p, out_type=str) + ["</s>"] for p in pieces]

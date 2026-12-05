@@ -128,6 +128,9 @@ public class RssMediaTests
     {
         Assert.Equal("https://cdn.x.com/b.jpg", RssParser.Image(Item("""<media:content url="https://cdn.x.com/b.jpg" medium="image"/>"""), ""));
         Assert.Equal("https://cdn.x.com/c.jpg", RssParser.Image(Item("""<media:thumbnail url="https://cdn.x.com/c.jpg"/>"""), ""));
+        // Birden çok boyut: en geniş olan
+        Assert.Equal("https://cdn.x.com/big.jpg", RssParser.Image(Item(
+            """<media:content width="140" url="https://cdn.x.com/small.jpg"/><media:content width="460" url="https://cdn.x.com/big.jpg"/>"""), ""));
     }
 
     [Fact]

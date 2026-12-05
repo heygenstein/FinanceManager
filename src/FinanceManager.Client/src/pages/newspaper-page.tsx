@@ -2,13 +2,14 @@ import { format, formatDistanceToNowStrict, parseISO } from "date-fns"
 import { tr } from "date-fns/locale"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useSearchParams } from "react-router"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatPercent, formatPrice } from "@/lib/format"
 import { useNewspaper } from "@/lib/queries"
 import type { NewspaperEdition, NewspaperPage as Page, PageSection, Story } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { ReaderProvider, useReaderLink } from "./newspaper-reader"
 
 const sectionNames: Record<PageSection, string> = {
   front: "Manşet",
@@ -68,7 +69,8 @@ export function NewspaperPage() {
   const page = edition.pages[current - 1]
 
   return (
-    <div className="relative">
+    <ReaderProvider>
+      <div className="relative">
       <SectionTabs pages={edition.pages} current={current} onGo={go} />
 
       <div
@@ -114,7 +116,8 @@ export function NewspaperPage() {
 
       <TurnButton side="left" disabled={current === 1} onClick={() => go(current - 1)} />
       <TurnButton side="right" disabled={current === total} onClick={() => go(current + 1)} />
-    </div>
+      </div>
+    </ReaderProvider>
   )
 }
 
@@ -342,11 +345,10 @@ function Briefs({ stories }: { stories: Story[] }) {
 }
 
 function StoryLink({ story }: { story: Story }) {
+  const link = useReaderLink(story)
   return (
     <a
-      href={story.url}
-      target="_blank"
-      rel="noreferrer"
+      {...link}
       title={story.originalTitle ? `Özgün başlık: ${story.originalTitle}` : undefined}
       className="decoration-1 underline-offset-4 hover:underline"
     >
@@ -636,9 +638,7 @@ function DealsPage({ page }: { page: Page }) {
                 <span className="font-mono text-[10px] text-muted-foreground">{ago(story.publishedAt)}</span>
               </div>
               <h3 className="headline mt-1 text-lg leading-snug">
-                <a href={story.url} target="_blank" rel="noreferrer" className="hover:underline">
-                  {deal.name}
-                </a>
+                <DealLink story={story}>{deal.name}</DealLink>
               </h3>
               {deal.price && <div className="headline mt-1 text-2xl text-positive">{deal.price}</div>}
               {story.summary && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{story.summary}</p>}
@@ -647,6 +647,15 @@ function DealsPage({ page }: { page: Page }) {
         })}
       </div>
     </div>
+  )
+}
+
+function DealLink({ story, children }: { story: Story; children: ReactNode }) {
+  const link = useReaderLink(story)
+  return (
+    <a {...link} className="hover:underline">
+      {children}
+    </a>
   )
 }
 

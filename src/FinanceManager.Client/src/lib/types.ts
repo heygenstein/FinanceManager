@@ -301,6 +301,27 @@ export interface IpoSnapshot {
   approvals: string[]
 }
 
+export interface ArticleBlock {
+  kind: "p" | "h" | "li" | "quote"
+  text: string
+}
+
+// Haberin tamamı (gazetedeki okuma paneli)
+export interface ArticleView {
+  url: string
+  source: string
+  title: string
+  originalTitle: string | null
+  summary: string | null
+  publishedAt: string
+  imageUrl: string | null
+  byline: string | null
+  blocks: ArticleBlock[]
+  complete: boolean
+  translated: boolean
+  needsTranslation: boolean
+}
+
 export interface NewspaperEdition {
   date: string
   issueNumber: number

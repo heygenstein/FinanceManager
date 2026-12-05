@@ -51,6 +51,8 @@ The app looks like a personal morning newspaper, not a generic dashboard:
   - Technology (The Verge, Ars Technica, TechCrunch, Wired, MIT Technology Review, BBC, Engadget, Hacker News) and world economy (BBC, CNBC, Financial Times) come from international sources and are machine-translated to Turkish **on this PC** (see "Local translator"); the original headline is shown on hover. Sports is Turkish
   - Deals: tech products only, prices in TL, from Teknoblog's deals feed, a deal community feed (filtered to gadgets) and the discount headlines of Turkish tech sites
   - How-to guides, "best X" lists and coupon posts are filtered out
+  - Read without leaving the paper: clicking a headline opens a reading panel with the full story, fetched from the outlet on demand, reduced to plain paragraphs (SmartReader) and translated when foreign. The text is kept in memory for a few hours and never stored in the database. Paywalled pages (FT) and sites that refuse automated requests show the summary and a link instead. Ctrl+click opens the outlet's site
+  - Sharper photos: small feed thumbnails are swapped for the large version (BBC, Hürriyet), and stories whose feed has no photo get the article's own cover image (og:image)
   - The same story from several outlets is merged; the more outlets carry it, the higher it ranks, so the lead story is chosen by coverage, not by hand
   - Headline, the outlet's short summary and photo (loaded from the outlet), with a link to the full story; SEO and TV-guide junk is filtered out
   - Paper sheets that turn from the spine with a 3D page-flip (arrow keys, page corner, side buttons or swipe); economy pages carry markets, TCMB rates, KAP and IPO boxes
@@ -187,6 +189,7 @@ dotnet ef migrations add <Name> --project src/FinanceManager.Infrastructure --st
 | Economy headlines | RSS: AA, Bloomberg HT, TRT Haber, Hürriyet, Dünya | Headline, link and time (kept for 14 days). |
 | Newspaper | RSS: international tech and business feeds, Turkish sports feeds, Teknoblog deals, a deal community feed, Turkish tech sites | Headline, short summary, photo link and time (kept for 14 days). Photos load from the outlet; every story links to the original. |
 | Translation | Helsinki-NLP opus-mt-tc-big-en-tr, run locally | CC-BY 4.0. Offline; no text is sent anywhere. |
+| Full story text | The outlet's article page, on demand | Only for stories from the feeds above, when you open one; extracted with SmartReader (Apache-2.0), kept in memory only. |
 | IPO applications | SPK "İlk halka arz başvurusu" page | Official, HTML table. |
 | IPO approvals | SPK weekly bulletins (PDF, read with PdfPig) | Official. Approval is detected by company name in the approvals section; a missed spelling shows up as "left the list". |
 | Exchange rates | TCMB (`tcmb.gov.tr/kurlar/yyyyMM/ddMMyyyy.xml`) | Official and free. Published around 15:30 on business days. |
