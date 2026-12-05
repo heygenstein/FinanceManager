@@ -39,7 +39,7 @@ public interface INewspaperBuilder
 }
 
 // Haberleri bölümlere ayırır, kümeler ve 8 sayfalık gazeteye dizer:
-// 1 Ön sayfa · 2–3 Gündem · 4–5 Ekonomi · 6 Magazin · 7–8 Spor (arka kapak).
+// 1 Manşet · 2–3 Gündem · 4–5 Spor · 6–7 Ekonomi · 8 Magazin (son sayfa).
 public class NewspaperService(
     INewsRepository news,
     IMarketDataProvider market,
@@ -92,7 +92,7 @@ public class NewspaperService(
         var lead = agenda.Concat(economy).OrderByDescending(s => s.SourceCount).ThenByDescending(s => s.ImageUrl is not null).FirstOrDefault();
 
         // Ön sayfa "bölümlerden": her bölümden manşet dışındaki ilk iki haber.
-        var highlights = new[] { agenda, economy, magazine, sports }
+        var highlights = new[] { agenda, sports, economy, magazine }
             .SelectMany(list => list.Where(s => s != lead).Take(2))
             .ToList();
 
@@ -109,14 +109,14 @@ public class NewspaperService(
 
         return
         [
-            new NewspaperPage(1, "front", "Ön sayfa", lead, highlights, [], ShowMarkets: true),
+            new NewspaperPage(1, "front", "Manşet", lead, highlights, [], ShowMarkets: true),
             Page(2, "agenda", "Gündem", agenda, 0, 6, 6),
             Page(3, "agenda", "Gündem", agenda, 13, 6, 10),
-            Page(4, "economy", "Ekonomi", economy, 0, 4, 0, markets: true, rates: true),
-            Page(5, "economy", "Ekonomi", economy, 5, 4, 8, kap: true, ipo: true),
-            Page(6, "magazine", "Magazin", magazine, 0, 8, 8),
-            Page(7, "sports", "Spor", sports, 0, 6, 6),
-            Page(8, "sports", "Spor", sports, 13, 6, 10),
+            Page(4, "sports", "Spor", sports, 0, 6, 6),
+            Page(5, "sports", "Spor", sports, 13, 6, 10),
+            Page(6, "economy", "Ekonomi", economy, 0, 4, 0, markets: true, rates: true),
+            Page(7, "economy", "Ekonomi", economy, 5, 4, 8, kap: true, ipo: true),
+            Page(8, "magazine", "Magazin", magazine, 0, 8, 8),
         ];
     }
 }

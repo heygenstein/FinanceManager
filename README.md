@@ -47,12 +47,12 @@ The app looks like a personal morning newspaper, not a generic dashboard:
   - Morning summary at 08:30 (or when the PC is turned on later): markets, watchlist movers, KAP, IPOs and the ledger
   - Optional Telegram delivery: the bot token lives in user secrets; request logging is disabled for that client so the token never reaches log files
 - **Morning newspaper** (/gazete)
-  - An 8-page paper built every morning from 20 free RSS feeds: front page, agenda (2), economy (2), magazine, sports (2)
+  - An 8-page paper built every morning from 20 free RSS feeds: front page, agenda (2), sports (2), economy (2), magazine (last page)
   - The same story from several outlets is merged; the more outlets carry it, the higher it ranks, so the lead story is chosen by coverage, not by hand
   - Headline, the outlet's short summary and photo (loaded from the outlet), with a link to the full story; SEO and TV-guide junk is filtered out
-  - Pages turn with the arrow keys; economy pages carry markets, TCMB rates, KAP and IPO boxes
+  - Paper sheets that turn from the spine with a 3D page-flip (arrow keys, page corner, side buttons or swipe); economy pages carry markets, TCMB rates, KAP and IPO boxes
 - **Email newsletter** ("Arkadaş baskısı")
-  - A shared morning edition sent by email at 08:30 to friends who asked for it, in newspaper order: agenda with photos, economy (markets, TCMB rates, important KAP disclosures, IPO status, top stories), magazine and sports, with a "not investment advice" note
+  - A shared morning edition sent by email at 08:30 to friends who asked for it, in newspaper order: agenda and sports with photos, economy (markets, TCMB rates, important KAP disclosures, IPO status, top stories), magazine, with a "not investment advice" note
   - No personal data: the ledger and the watchlist are never included
   - One separate email per recipient, so nobody sees the other addresses; addresses stay in the local database and are never logged
   - Sent once per day; if the PC starts after 08:30, it is sent until 12:00

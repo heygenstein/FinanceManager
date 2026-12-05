@@ -88,7 +88,7 @@ public class NewspaperLayoutTests
         var pages = NewspaperService.Layout(Many("g", NewsSection.Agenda, 40), Many("e", NewsSection.Economy, 20),
             Many("s", NewsSection.Sports, 40), Many("m", NewsSection.Magazine, 20));
 
-        Assert.Equal(["front", "agenda", "agenda", "economy", "economy", "magazine", "sports", "sports"], pages.Select(p => p.Section));
+        Assert.Equal(["front", "agenda", "agenda", "sports", "sports", "economy", "economy", "magazine"], pages.Select(p => p.Section));
         Assert.Equal(Enumerable.Range(1, 8), pages.Select(p => p.Number));
     }
 

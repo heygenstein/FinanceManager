@@ -1,8 +1,8 @@
 import { format, formatDistanceToNowStrict, parseISO } from "date-fns"
 import { tr } from "date-fns/locale"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { AnimatePresence, motion } from "motion/react"
-import { useCallback, useEffect, useState } from "react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatPercent, formatPrice } from "@/lib/format"
@@ -11,20 +11,34 @@ import type { NewspaperEdition, NewspaperPage as Page, PageSection, Story } from
 import { cn } from "@/lib/utils"
 
 const sectionNames: Record<PageSection, string> = {
-  front: "Ön Sayfa",
+  front: "Manşet",
   agenda: "Gündem",
   economy: "Ekonomi",
   magazine: "Magazin",
   sports: "Spor",
 }
 
-// Sabah gazetesi: 8 sayfa, ok tuşlarıyla ya da kenar düğmeleriyle çevrilir. Sayfa numarası adreste durur (?sayfa=3).
+// Sayfa çevirme: yaprak sol kenarından (sırtından) döner.
+// İleri: üstteki sayfa sola doğru kalkıp döner, altından yeni sayfa görünür.
+// Geri: önceki sayfa soldan gelip mevcut sayfanın üstüne kapanır.
+const flip = {
+  enter: (dir: number) =>
+    dir > 0 ? { rotateY: 0, zIndex: 0, opacity: 1, boxShadow: "0 1px 2px rgb(0 0 0 / 0.08)" } : { rotateY: -110, zIndex: 2, opacity: 1, boxShadow: "24px 0 60px -10px rgb(0 0 0 / 0.45)" },
+  center: { rotateY: 0, zIndex: 1, opacity: 1, boxShadow: "0 1px 2px rgb(0 0 0 / 0.08), 0 18px 50px -20px rgb(0 0 0 / 0.35)" },
+  exit: (dir: number) =>
+    dir > 0 ? { rotateY: -110, zIndex: 2, opacity: 1, boxShadow: "24px 0 60px -10px rgb(0 0 0 / 0.45)" } : { rotateY: 0, zIndex: 0, opacity: 1, boxShadow: "0 1px 2px rgb(0 0 0 / 0.08)" },
+}
+
+// Sabah gazetesi: 8 sayfa. Ok tuşları, kenar düğmeleri, sayfa köşesi ya da parmakla kaydırarak çevrilir.
+// Sayfa numarası adreste durur (?sayfa=3).
 export function NewspaperPage() {
   const { data: edition, isLoading } = useNewspaper()
   const [params, setParams] = useSearchParams()
+  const reduceMotion = useReducedMotion()
   const total = edition?.pages.length ?? 8
   const current = Math.min(Math.max(Number(params.get("sayfa")) || 1, 1), total)
   const [direction, setDirection] = useState(1)
+  const touchStart = useRef<number | null>(null)
 
   const go = useCallback(
     (page: number) => {
@@ -53,21 +67,38 @@ export function NewspaperPage() {
 
   return (
     <div className="relative">
-      <Masthead edition={edition} page={page} />
       <SectionTabs pages={edition.pages} current={current} onGo={go} />
 
-      <div className="relative min-h-[60vh] overflow-hidden">
-        <AnimatePresence mode="wait" custom={direction} initial={false}>
-          <motion.div
+      <div
+        className="relative [perspective:2600px]"
+        onTouchStart={(e) => (touchStart.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          if (touchStart.current === null) return
+          const dx = e.changedTouches[0].clientX - touchStart.current
+          touchStart.current = null
+          if (Math.abs(dx) > 70) go(dx < 0 ? current + 1 : current - 1)
+        }}
+      >
+        <AnimatePresence mode="popLayout" custom={direction} initial={false}>
+          <motion.article
             key={current}
             custom={direction}
-            initial={{ opacity: 0, x: direction * 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: direction * -40 }}
-            transition={{ duration: 0.22, ease: "easeOut" }}
+            variants={flip}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: reduceMotion ? 0 : 0.75, ease: [0.645, 0.045, 0.355, 1] }}
+            style={{ transformOrigin: "left center", backfaceVisibility: "hidden", transformStyle: "preserve-3d" }}
+            className="relative w-full border border-rule bg-card px-5 pt-6 pb-14 md:px-10 md:pt-8"
           >
+            {/* Sırt: yaprağın sol kenarındaki gölge */}
+            <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black/10 to-transparent" />
+            <Masthead edition={edition} page={page} />
             {page.section === "front" ? <FrontPage edition={edition} page={page} onGo={go} /> : <SectionPage edition={edition} page={page} />}
-          </motion.div>
+            <RunningFoot edition={edition} page={page} total={total} />
+            {current < total && <PageCorner side="right" onClick={() => go(current + 1)} />}
+            {current > 1 && <PageCorner side="left" onClick={() => go(current - 1)} />}
+          </motion.article>
         </AnimatePresence>
       </div>
 
@@ -81,18 +112,69 @@ export function NewspaperPage() {
 
 function Masthead({ edition, page }: { edition: NewspaperEdition; page: Page }) {
   const date = parseISO(edition.date)
+  const front = page.section === "front"
   return (
-    <header className="text-center">
+    <header className="mb-6 text-center">
       <div className="flex items-baseline justify-between font-mono text-[11px] text-muted-foreground uppercase">
         <span>Sayı {edition.issueNumber}</span>
         <span>{format(date, "d MMMM yyyy, EEEE", { locale: tr })}</span>
         <span>Sayfa {page.number}</span>
       </div>
-      <div className="rule-double-b mt-2 pb-2">
-        <h1 className="headline text-5xl tracking-tight md:text-6xl">{sectionNames[page.section]}</h1>
-        {page.section === "front" && <p className="deck mt-1 text-sm text-muted-foreground">Günün haberleri, tek gazetede · {edition.pages.length} sayfa · sayfaları ← → ile çevir</p>}
+      <div className={cn("mt-2 border-t-[3px] border-ink pt-2", front ? "rule-double-b pb-3" : "border-b border-ink pb-2")}>
+        {front ? (
+          <>
+            <h1 className="headline text-6xl tracking-tight md:text-7xl">Sabah Bülteni</h1>
+            <p className="deck mt-1 text-sm text-muted-foreground">Günün haberleri, tek gazetede · {edition.pages.length} sayfa · ← → ile ya da köşesinden çevir</p>
+          </>
+        ) : (
+          <div className="flex items-baseline justify-between">
+            <span className="headline text-xl text-muted-foreground">Sabah Bülteni</span>
+            <h1 className="headline text-4xl tracking-tight md:text-5xl">{sectionNames[page.section]}</h1>
+            <span className="headline text-xl text-muted-foreground">{page.number}</span>
+          </div>
+        )}
       </div>
     </header>
+  )
+}
+
+// Sayfanın altında gazetedeki gibi künye satırı.
+function RunningFoot({ edition, page, total }: { edition: NewspaperEdition; page: Page; total: number }) {
+  return (
+    <div className="absolute inset-x-5 bottom-4 flex justify-between border-t border-rule pt-2 font-mono text-[10px] text-muted-foreground uppercase md:inset-x-10">
+      <span>Sabah Bülteni · {sectionNames[page.section]}</span>
+      <span>{format(parseISO(edition.date), "d MMMM yyyy", { locale: tr })}</span>
+      <span>
+        {page.number} / {total}
+      </span>
+    </div>
+  )
+}
+
+// Kıvrık sayfa köşesi: tıklayınca sayfa çevrilir.
+function PageCorner({ side, onClick }: { side: "left" | "right"; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={side === "right" ? "Sonraki sayfa" : "Önceki sayfa"}
+      className={cn(
+        "group absolute bottom-0 size-10 transition-all duration-300 hover:size-16",
+        side === "right" ? "right-0" : "left-0",
+      )}
+    >
+      <span
+        className={cn(
+          "absolute inset-0 bg-gradient-to-br from-muted to-background shadow-[-3px_-3px_8px_rgb(0_0_0/0.15)]",
+          side === "right" ? "[clip-path:polygon(100%_0,0_100%,0_0)]" : "[clip-path:polygon(0_0,100%_0,100%_100%)]",
+        )}
+      />
+      <span
+        className={cn(
+          "absolute inset-0 bg-background",
+          side === "right" ? "[clip-path:polygon(100%_0,100%_100%,0_100%)]" : "[clip-path:polygon(0_0,0_100%,100%_100%)]",
+        )}
+      />
+    </button>
   )
 }
 

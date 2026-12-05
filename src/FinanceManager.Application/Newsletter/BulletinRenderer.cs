@@ -41,11 +41,12 @@ public static class BulletinRenderer
               Sayı {e.IssueNumber} · Arkadaş baskısı<span style="float:right;">{E(e.Date.ToString("d MMMM yyyy, dddd", Tr))}</span></td></tr>
             <tr><td align="center" style="border-top:3px double {Ink};border-bottom:1px solid {Ink};padding:14px 0 10px;">
               <div style="font-family:{Serif};font-size:44px;font-weight:bold;letter-spacing:-1px;line-height:1;">Sabah Bülteni</div>
-              <div style="font-family:{Serif};font-style:italic;font-size:13px;color:{Muted};padding-top:6px;">{(e.Sections is { Count: > 0 } ? "Gündem, ekonomi, magazin ve spor; her sabah" : "Piyasalar, KAP ve halka arzlar; her sabah")}</div></td></tr>
+              <div style="font-family:{Serif};font-style:italic;font-size:13px;color:{Muted};padding-top:6px;">{(e.Sections is { Count: > 0 } ? "Gündem, spor, ekonomi ve magazin; her sabah" : "Piyasalar, KAP ve halka arzlar; her sabah")}</div></td></tr>
             """);
 
         // Gündem önde (gazete sırası); ekonomi bölümü piyasa kutularıyla birlikte.
         if (SectionOf(e, "Gündem") is { } agenda) html.Append(StorySection(agenda));
+        if (SectionOf(e, "Spor") is { } sports) html.Append(StorySection(sports));
         if (e.Sections is { Count: > 0 }) html.Append(Section("Ekonomi"));
 
         html.Append($"""
@@ -117,8 +118,7 @@ public static class BulletinRenderer
 
         // Gazete bölümleri (ekonominin haberleri, magazin, spor)
         if (SectionOf(e, "Ekonomi") is { } economy) html.Append(StorySection(economy, header: false));
-        foreach (var title in new[] { "Magazin", "Spor" })
-            if (SectionOf(e, title) is { } section) html.Append(StorySection(section));
+        if (SectionOf(e, "Magazin") is { } magazine) html.Append(StorySection(magazine));
 
         // Haber bandı (bölümler yoksa)
         if (e.Sections is not { Count: > 0 } && e.News.Count > 0)
