@@ -1,0 +1,8 @@
+# Yerel çeviri: Python ortamı, model ve geçici dosyalar repoya girmez (setup.ps1 yeniden kurar).
+.venv/
+.build/
+models/
+hf-cache/
+packages/
+stanza/
+__pycache__/
