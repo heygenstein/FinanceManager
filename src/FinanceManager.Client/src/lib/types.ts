@@ -261,7 +261,7 @@ export interface NewsletterStatus {
 
 // --- Gazete ---
 
-export type NewsSection = "Economy" | "Agenda" | "Sports" | "Magazine"
+export type NewsSection = "Economy" | "Agenda" | "Sports" | "Magazine" | "Technology" | "WorldEconomy" | "Deals"
 
 export interface StorySource {
   source: string
@@ -277,9 +277,10 @@ export interface Story {
   url: string
   sources: StorySource[]
   sourceCount: number
+  originalTitle: string | null
 }
 
-export type PageSection = "front" | "agenda" | "economy" | "magazine" | "sports"
+export type PageSection = "front" | "technology" | "economy" | "sports" | "deals" | "agenda" | "magazine"
 
 export interface NewspaperPage {
   number: number

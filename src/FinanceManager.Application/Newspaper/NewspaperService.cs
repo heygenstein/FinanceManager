@@ -58,7 +58,15 @@ public class NewspaperService(
         var articles = await news.GetSinceAsync(now.AddHours(-24), cancellationToken);
         if (articles.Count < 60) articles = await news.GetSinceAsync(now.AddHours(-48), cancellationToken);
 
+        // Fırsatlar birkaç gün geçerli kalır ve seyrek paylaşılır: son 3 gün.
+        var deals = await news.GetSinceAsync(now.AddDays(-3), cancellationToken);
+        articles = articles.Where(a => a.Section != NewsSection.Deals).Concat(deals.Where(a => a.Section == NewsSection.Deals)).ToList();
+
+        // Yalnızca şu an okunan akışlar (listeden çıkarılan kaynakların eski kayıtları girmez) ve
+        // bugünkü süzgeçten geçenler (süzgeç sonradan sıkılaştırıldıysa eski rehber yazıları girmez).
+        var active = NewsService.Feeds.Select(f => (f.Source, f.Section)).ToHashSet();
         var stories = articles
+            .Where(a => active.Contains((a.Source, a.Section)) && !HeadlineQuality.IsJunk(a.OriginalTitle ?? a.Title))
             .GroupBy(a => a.Section)
             .ToDictionary(g => g.Key, g => StoryClusterer.Cluster(g, now));
         IReadOnlyList<Story> Section(NewsSection s) => stories.GetValueOrDefault(s) ?? [];
@@ -89,9 +97,11 @@ public class NewspaperService(
     public static IReadOnlyList<NewspaperPage> Layout(
         IReadOnlyList<Story> technology, IReadOnlyList<Story> economy, IReadOnlyList<Story> sports, IReadOnlyList<Story> deals)
     {
-        // Ön sayfa manşeti: teknolojinin en güçlü haberi (en çok kaynağın verdiği); teknoloji yoksa ekonominin.
-        var lead = (technology.Count > 0 ? technology : economy)
-            .OrderByDescending(s => s.SourceCount).ThenByDescending(s => s.ImageUrl is not null).FirstOrDefault();
+        // Ön sayfa manşeti: teknoloji ve dünya ekonomisinden en çok kaynağın verdiği haber; eşitlikte teknoloji, sonra fotoğraflı olan.
+        var lead = technology.Select(s => (Story: s, Tech: 1)).Concat(economy.Select(s => (Story: s, Tech: 0)))
+            .OrderByDescending(x => x.Story.SourceCount).ThenByDescending(x => x.Tech).ThenByDescending(x => x.Story.ImageUrl is not null)
+            .Select(x => x.Story).FirstOrDefault();
+        IReadOnlyList<Story> WithoutLead(IReadOnlyList<Story> list) => list.Where(s => s != lead).ToList();
 
         // Ön sayfa "bölümlerden": her bölümden manşet dışındaki ilk iki haber.
         var highlights = new[] { technology, economy, sports, deals }
@@ -112,10 +122,10 @@ public class NewspaperService(
         return
         [
             new NewspaperPage(1, "front", "Manşet", lead, highlights, [], ShowMarkets: true),
-            Page(2, "technology", "Teknoloji", technology.Where(s => s != lead).ToList(), 0, 6, 6),
-            Page(3, "technology", "Teknoloji", technology.Where(s => s != lead).ToList(), 13, 6, 10),
-            Page(4, "economy", "Ekonomi", economy, 0, 4, 0, markets: true, rates: true),
-            Page(5, "economy", "Ekonomi", economy, 5, 4, 8, kap: true, ipo: true),
+            Page(2, "technology", "Teknoloji", WithoutLead(technology), 0, 6, 6),
+            Page(3, "technology", "Teknoloji", WithoutLead(technology), 13, 6, 10),
+            Page(4, "economy", "Ekonomi", WithoutLead(economy), 0, 4, 0, markets: true, rates: true),
+            Page(5, "economy", "Ekonomi", WithoutLead(economy), 5, 4, 8, kap: true, ipo: true),
             Page(6, "sports", "Spor", sports, 0, 6, 6),
             Page(7, "sports", "Spor", sports, 13, 6, 10),
             Page(8, "deals", "Fırsatlar", deals, 0, 15, 12),

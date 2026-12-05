@@ -15,13 +15,20 @@ public static partial class HeadlineQuality
         "sorgulama", "sorgula", "burç yorum", "namaz vakti", "iftar vakti", "sahur vakti", "ezan vakti",
         "çekiliş sonuç", "sonuçları açıklandı mı", "ne zaman yatacak", "kaç gün kaldı", "maç özeti izle",
         "hangi gün", "kaçta başlayacak", "nöbetçi eczane", "altın fiyatları canlı", "döviz kurları canlı",
+        // İngilizce kaynaklardaki reklam/arama motoru içerikleri
+        "coupon code", "promo code", "discount code", "coupons:", "best deals", "deals of the day", "sponsored",
     ];
 
     public static bool IsJunk(string title)
     {
         var lower = title.ToLower(Tr);
-        return title.Length < 12 || JunkPhrases.Any(lower.Contains);
+        return title.Length < 12 || JunkPhrases.Any(lower.Contains) || GuideOrShopping().IsMatch(title);
     }
+
+    // İngilizce teknoloji sitelerinin rehber ve alışveriş yazıları: haber değil.
+    // "How to access...", "The best laptops", "Thermal pads vs. thermal paste", "Gift guide", "Deals:".
+    [GeneratedRegex(@"^(how to|the best|best\s|our favou?rite|\d+ best|where to buy|what is the best)|\bvs\.?\s.+\bdifference\b|gift guide|^deals?:|\bdeals? (on|for)\b|\bpromo\b", RegexOptions.IgnoreCase)]
+    private static partial Regex GuideOrShopping();
 
     // "SON DAKİKA | ...", "Son dakika: ..." gibi önekleri kaldırır; tamamı büyük harf başlıkları cümle düzenine çevirir.
     public static string Clean(string title)

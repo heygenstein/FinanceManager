@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils"
 
 const sectionNames: Record<PageSection, string> = {
   front: "Manşet",
+  technology: "Teknoloji",
+  deals: "Fırsatlar",
   agenda: "Gündem",
   economy: "Ekonomi",
   magazine: "Magazin",
@@ -94,7 +96,13 @@ export function NewspaperPage() {
             {/* Sırt: yaprağın sol kenarındaki gölge */}
             <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black/10 to-transparent" />
             <Masthead edition={edition} page={page} />
-            {page.section === "front" ? <FrontPage edition={edition} page={page} onGo={go} /> : <SectionPage edition={edition} page={page} />}
+            {page.section === "front" ? (
+              <FrontPage edition={edition} page={page} onGo={go} />
+            ) : page.section === "deals" ? (
+              <DealsPage page={page} />
+            ) : (
+              <SectionPage edition={edition} page={page} />
+            )}
             <RunningFoot edition={edition} page={page} total={total} />
             {current < total && <PageCorner side="right" onClick={() => go(current + 1)} />}
             {current > 1 && <PageCorner side="left" onClick={() => go(current - 1)} />}
@@ -335,7 +343,13 @@ function Briefs({ stories }: { stories: Story[] }) {
 
 function StoryLink({ story }: { story: Story }) {
   return (
-    <a href={story.url} target="_blank" rel="noreferrer" className="decoration-1 underline-offset-4 hover:underline">
+    <a
+      href={story.url}
+      target="_blank"
+      rel="noreferrer"
+      title={story.originalTitle ? `Özgün başlık: ${story.originalTitle}` : undefined}
+      className="decoration-1 underline-offset-4 hover:underline"
+    >
       {story.title}
     </a>
   )
@@ -345,6 +359,11 @@ function Kicker({ story, label, className }: { story: Story; label?: string; cla
   return (
     <div className={cn("kicker flex items-center gap-2 text-[10px]", className)}>
       {label && <span className="text-brand">{label}</span>}
+      {story.originalTitle && (
+        <span className="border border-rule px-1 text-muted-foreground normal-case" title={`Özgün başlık: ${story.originalTitle}`}>
+          çeviri
+        </span>
+      )}
       {story.sourceCount > 1 && (
         <span className="text-muted-foreground" title={story.sources.map((s) => s.source).join(", ")}>
           {story.sourceCount} kaynak
@@ -564,6 +583,82 @@ function PaperSkeleton() {
 }
 
 const sectionFor = (s: Story): PageSection =>
-  ({ Agenda: "agenda", Economy: "economy", Sports: "sports", Magazine: "magazine" })[s.section] as PageSection
+  (
+    {
+      Technology: "technology",
+      WorldEconomy: "economy",
+      Economy: "economy",
+      Sports: "sports",
+      Deals: "deals",
+      Agenda: "agenda",
+      Magazine: "magazine",
+    } as const
+  )[s.section]
+
+// --- Fırsatlar ---
+
+const stores = /(Hepsiburada|Trendyol|Amazon|n11|MediaMarkt|Teknosa|Vatan|Pazarama|Çiçeksepeti|İtopya|İncehesap|Apple|Samsung|Xiaomi|Steam|Epic Games)/i
+
+// "Kingston 1 TB NVMe SSD (2.149 TRY)" -> ürün adı ve fiyat ayrı.
+function parseDeal(story: Story) {
+  const match = story.title.match(/s*(([d.,]+)s*TRY)s*$/)
+  return {
+    name: match ? story.title.slice(0, match.index) : story.title,
+    // Haber başlığında: "Galaxy S26+ 256 GB, 68.499 TL’ye indi"
+    price: match ? `${match[1]} TL` : headlinePrice(story.title),
+    store: `${story.title} ${story.summary ?? ""}`.match(stores)?.[1] ?? null,
+  }
+}
+
+const headlinePrice = (title: string) => {
+  const m = title.match(/([\d.]+(?:,\d+)?)\s*TL['’]?(?:ye|ya|den|dan)\s+(?:indi|düştü)/i)
+  return m ? `${m[1]} TL` : null
+}
+
+function DealsPage({ page }: { page: Page }) {
+  const deals = [page.lead, ...page.stories, ...page.briefs].filter((s): s is Story => !!s)
+  if (!deals.length) return <p className="deck py-16 text-center text-muted-foreground">Bugün teknolojik ürünlerde öne çıkan bir fırsat yok.</p>
+
+  return (
+    <div>
+      <p className="deck mb-6 text-muted-foreground">
+        Teknolojik ürünlerde son 24 saatin fırsatları. Fiyatlar paylaşıldığı anki fiyatlardır; stoklar ve kodlar çabuk tükenir, almadan önce
+        mağazada kontrol et.
+      </p>
+      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        {deals.map((story) => {
+          const deal = parseDeal(story)
+          return (
+            <article key={story.url} className="flex flex-col border-t-2 border-ink pt-3">
+              {story.imageUrl && <DealPhoto src={story.imageUrl} />}
+              <div className="mt-2 flex items-baseline justify-between gap-3">
+                <span className="kicker text-[10px] text-brand">{deal.store ?? story.sources[0]?.source}</span>
+                <span className="font-mono text-[10px] text-muted-foreground">{ago(story.publishedAt)}</span>
+              </div>
+              <h3 className="headline mt-1 text-lg leading-snug">
+                <a href={story.url} target="_blank" rel="noreferrer" className="hover:underline">
+                  {deal.name}
+                </a>
+              </h3>
+              {deal.price && <div className="headline mt-1 text-2xl text-positive">{deal.price}</div>}
+              {story.summary && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{story.summary}</p>}
+            </article>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// Ürün fotoğrafları beyaz zeminli; kırpılmadan sığdırılır.
+function DealPhoto({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return null
+  return (
+    <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-white p-3">
+      <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="max-h-full max-w-full object-contain" />
+    </div>
+  )
+}
 
 const ago = (iso: string) => formatDistanceToNowStrict(parseISO(iso), { locale: tr, addSuffix: true })

@@ -41,6 +41,6 @@ public static partial class TechDeals
     // Teknoloji haberinin aslında bir indirim haberi olup olmadığı.
     public static bool IsDealHeadline(string title) => DealWords().IsMatch(title.ToLower(Tr));
 
-    [GeneratedRegex(@"(?<![\p{L}])(indirim|fiyatı düştü|fiyatı dibe|fiyatı yarı|black friday|efsane cuma|prime day|kupon|bedava|ücretsiz oldu|ücretsiz dağıt|fırsatı kaçırma|kampanya)")]
+    [GeneratedRegex(@"(?<![\p{L}])(indirim|tl.?(y[ea]) (indi|düştü)|fiyatı düştü|fiyatı dibe|fiyatı yarı|black friday|efsane cuma|prime day|kupon|bedava|ücretsiz oldu|ücretsiz dağıt|fırsatı kaçırma|kampanya)")]
     private static partial Regex DealWords();
 }

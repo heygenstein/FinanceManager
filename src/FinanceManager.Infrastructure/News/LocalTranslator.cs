@@ -1,4 +1,6 @@
 using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 using FinanceManager.Application.News;
 using Microsoft.Extensions.Logging;
 
@@ -17,7 +19,9 @@ public class LocalTranslator(HttpClient http, ILogger<LocalTranslator> logger) :
         {
             foreach (var chunk in texts.Chunk(ChunkSize))
             {
-                using var response = await http.PostAsJsonAsync("translate", new { texts = chunk }, cancellationToken);
+                // Gövde tek parça ve uzunluğu belli gönderilir: Python'un http.server'ı parça parça (chunked) gövdeyi okumaz.
+                using var content = new StringContent(JsonSerializer.Serialize(new { texts = chunk }), Encoding.UTF8, "application/json");
+                using var response = await http.PostAsync("translate", content, cancellationToken);
                 response.EnsureSuccessStatusCode();
                 var body = await response.Content.ReadFromJsonAsync<TranslateResponse>(cancellationToken);
                 if (body?.Translations is not { } translations || translations.Count != chunk.Length) return null;
@@ -25,7 +29,7 @@ public class LocalTranslator(HttpClient http, ILogger<LocalTranslator> logger) :
             }
             return result;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException && !cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException && !cancellationToken.IsCancellationRequested)
         {
             logger.LogDebug(ex, "Çeviri sunucusu yanıt vermedi");
             return null;

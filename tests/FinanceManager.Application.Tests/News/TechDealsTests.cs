@@ -26,6 +26,8 @@ public class TechDealsTests
     [Theory]
     [InlineData("iPhone 17 Pro fiyatı düştü, işte yeni fiyat", true)]
     [InlineData("Amazon'da Kindle indirime girdi", true)]
+    [InlineData("Galaxy S26+ 256 GB, 68.499 TL’ye indi", true)]
+    [InlineData("MacBook Air fiyatı 39.999 TL'ye düştü", true)]
     [InlineData("Apple yeni iPhone'u tanıttı", false)]
     public void IsDealHeadline(string title, bool expected) => Assert.Equal(expected, TechDeals.IsDealHeadline(title));
 }
@@ -138,4 +140,19 @@ public class NewsTranslationTests
         Assert.True(article.NeedsTranslation);
         Assert.Equal("Apple unveils M6", article.Title);
     }
+}
+
+public class GuideFilterTests
+{
+    [Theory]
+    [InlineData("How to access the redesigned ChatGPT app")]
+    [InlineData("Thermal pads vs. thermal paste: what's the difference?")]
+    [InlineData("The best mechanical keyboards for 2026")]
+    [InlineData("Hungryroot Coupon Codes: 30% Off This December 2026")]
+    public void IsJunk_DropsGuidesAndShopping(string title) => Assert.True(HeadlineQuality.IsJunk(title));
+
+    [Theory]
+    [InlineData("Samsung Galaxy S25 faces US import ban over a single camera feature")]
+    [InlineData("Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress")]
+    public void IsJunk_KeepsNews(string title) => Assert.False(HeadlineQuality.IsJunk(title));
 }

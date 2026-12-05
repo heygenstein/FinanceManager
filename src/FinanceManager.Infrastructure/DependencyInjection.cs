@@ -68,6 +68,8 @@ public static class DependencyInjection
         {
             http.Timeout = TimeSpan.FromSeconds(15);
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+            // Bazı siteler (The Guardian) Accept başlığı olmayan isteği reddeder.
+            http.DefaultRequestHeaders.Accept.ParseAdd("application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.8");
         });
         services.AddScoped<IDisclosureRepository, DisclosureRepository>();
         services.AddScoped<INewsRepository, NewsRepository>();

@@ -22,5 +22,25 @@ Start-Job -ScriptBlock {
     Start-Process 'http://localhost:5104'
 } | Out-Null
 
+# Yerel çeviri sunucusu (yabancı haberler için). Kurulu değilse uygulama yine çalışır; haberler İngilizce kalır.
+$translatorDir = Join-Path $root 'tools\translator'
+$translatorPython = Join-Path $translatorDir '.venv\Scripts\python.exe'
+$translator = $null
+$translatorRunning = $false
+try { Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:5057/health' -TimeoutSec 1 | Out-Null; $translatorRunning = $true } catch { }
+if ($translatorRunning) {
+    Write-Host 'Çeviri sunucusu zaten çalışıyor.'
+} elseif ((Test-Path $translatorPython) -and (Test-Path (Join-Path $translatorDir 'models\opus-mt-tc-big-en-tr\model.bin'))) {
+    Write-Host 'Çeviri sunucusu başlatılıyor...'
+    $translator = Start-Process -FilePath $translatorPython -ArgumentList 'server.py' -WorkingDirectory $translatorDir -WindowStyle Hidden -PassThru
+} else {
+    Write-Host 'Çeviri sunucusu kurulu değil; yabancı haberler İngilizce görünecek. Kurmak için: .\tools\translator\setup.ps1'
+}
+
 Write-Host 'API başlatılıyor: http://localhost:5104  (durdurmak için Ctrl+C)'
-dotnet run --project (Join-Path $root 'src\FinanceManager.Api') --launch-profile http
+try {
+    dotnet run --project (Join-Path $root 'src\FinanceManager.Api') --launch-profile http
+} finally {
+    # Bu betiğin başlattığı çeviri sunucusunu alt süreçleriyle birlikte kapat (venv python'u gerçek python'u alt süreç olarak başlatır).
+    if ($translator) { taskkill /PID $translator.Id /T /F | Out-Null }
+}

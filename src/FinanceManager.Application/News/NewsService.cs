@@ -28,11 +28,9 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, ITr
 
         // Dünya ekonomisi (İngilizce, Türkçeye çevrilir)
         new("BBC", "https://feeds.bbci.co.uk/news/business/rss.xml", NewsSection.WorldEconomy, Language: "en"),
-        new("The Guardian", "https://www.theguardian.com/business/rss", NewsSection.WorldEconomy, Language: "en"),
         new("CNBC", "https://www.cnbc.com/id/10000664/device/rss/rss.html", NewsSection.WorldEconomy, Language: "en"),
-        new("Financial Times", "https://www.ft.com/world?format=rss", NewsSection.WorldEconomy, Language: "en"),
-        new("WSJ", "https://feeds.a.dj.com/rss/RSSMarketsMain.xml", NewsSection.WorldEconomy, Language: "en"),
-        new("MarketWatch", "https://feeds.marketwatch.com/marketwatch/topstories/", NewsSection.WorldEconomy, Language: "en"),
+        new("Financial Times", "https://www.ft.com/markets?format=rss", NewsSection.WorldEconomy, Language: "en"),
+        new("Financial Times", "https://www.ft.com/global-economy?format=rss", NewsSection.WorldEconomy, Language: "en"),
 
         // Spor (Türkiye)
         new("AA", "https://www.aa.com.tr/tr/rss/default?cat=spor", NewsSection.Sports),
@@ -43,6 +41,7 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, ITr
         new("CNN Türk", "https://www.cnnturk.com/feed/rss/spor/news", NewsSection.Sports),
 
         // Fırsatlar: indirim topluluğundan teknolojik ürünler + teknoloji sitelerinin indirim haberleri (TL fiyatlar).
+        new("Teknoblog", "https://www.teknoblog.com/firsatlar/feed/", NewsSection.Deals),   // yalnızca teknoloji fırsatları
         new("Sıcak Fırsatlar", "https://sicakfirsatlar.com/feed.xml", NewsSection.Deals, Filter: FeedFilter.TechProducts),
         new("Webtekno", "https://www.webtekno.com/rss.xml", NewsSection.Deals, Filter: FeedFilter.DealHeadlines),
         new("ShiftDelete", "https://shiftdelete.net/feed", NewsSection.Deals, Filter: FeedFilter.DealHeadlines),
@@ -60,7 +59,10 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, ITr
         {
             try
             {
-                var articles = Prepare(feed, await source.GetAsync(feed, cancellationToken));
+                var fetched = await source.GetAsync(feed, cancellationToken);
+                var articles = Prepare(feed, fetched);
+                if (feed.Filter != FeedFilter.None)
+                    logger.LogInformation("{Source} süzgeci: {Kept}/{Total} haber alındı", feed.Source, articles.Count, fetched.Count);
                 added += await repository.AddNewAsync(articles, cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

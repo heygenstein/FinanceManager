@@ -47,12 +47,15 @@ The app looks like a personal morning newspaper, not a generic dashboard:
   - Morning summary at 08:30 (or when the PC is turned on later): markets, watchlist movers, KAP, IPOs and the ledger
   - Optional Telegram delivery: the bot token lives in user secrets; request logging is disabled for that client so the token never reaches log files
 - **Morning newspaper** (/gazete)
-  - An 8-page paper built every morning from 20 free RSS feeds: front page, agenda (2), sports (2), economy (2), magazine (last page)
+  - An 8-page paper for a mostly developer audience, built from free RSS feeds: front page, technology (2), economy (2), sports (2), deals (last page)
+  - Technology (The Verge, Ars Technica, TechCrunch, Wired, MIT Technology Review, BBC, Engadget, Hacker News) and world economy (BBC, CNBC, Financial Times) come from international sources and are machine-translated to Turkish **on this PC** (see "Local translator"); the original headline is shown on hover. Sports is Turkish
+  - Deals: tech products only, prices in TL, from Teknoblog's deals feed, a deal community feed (filtered to gadgets) and the discount headlines of Turkish tech sites
+  - How-to guides, "best X" lists and coupon posts are filtered out
   - The same story from several outlets is merged; the more outlets carry it, the higher it ranks, so the lead story is chosen by coverage, not by hand
   - Headline, the outlet's short summary and photo (loaded from the outlet), with a link to the full story; SEO and TV-guide junk is filtered out
   - Paper sheets that turn from the spine with a 3D page-flip (arrow keys, page corner, side buttons or swipe); economy pages carry markets, TCMB rates, KAP and IPO boxes
 - **Email newsletter** ("Arkadaş baskısı")
-  - A shared morning edition sent by email at 08:30 to friends who asked for it, in newspaper order: agenda and sports with photos, economy (markets, TCMB rates, important KAP disclosures, IPO status, top stories), magazine, with a "not investment advice" note
+  - A shared morning edition sent by email at 08:30 to friends who asked for it, in newspaper order: technology with photos, economy (markets, TCMB rates, important KAP disclosures, IPO status, world stories), sports, deals, with a "not investment advice" note
   - No personal data: the ledger and the watchlist are never included
   - One separate email per recipient, so nobody sees the other addresses; addresses stay in the local database and are never logged
   - Sent once per day; if the PC starts after 08:30, it is sent until 12:00
@@ -122,6 +125,16 @@ dotnet user-secrets set "Email:Password" "<app password>" --project src/FinanceM
 
 Add subscribers on the "Bülten" page, preview the edition, and send yourself a test first.
 
+### Local translator (optional, for the newspaper)
+
+Foreign news is translated by a small offline model, [Helsinki-NLP/opus-mt-tc-big-en-tr](https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-tr) (CC-BY 4.0), run with CTranslate2. No text leaves the PC; the server listens on 127.0.0.1:5057 only. Needs Python 3.10+.
+
+```powershell
+.\tools\translator\setup.ps1   # once: Python env + model (~1 GB download, ~230 MB on disk)
+```
+
+`start.ps1` starts the translator together with the API and stops it on exit. Without it the app still works: foreign news waits untranslated and is retried every 15 minutes. Machine translation is readable but not perfect.
+
 ### Telegram (optional)
 
 Create a bot with @BotFather, send it a message, get your chat id from @userinfobot, then:
@@ -171,7 +184,9 @@ dotnet ef migrations add <Name> --project src/FinanceManager.Infrastructure --st
 | Daily price history | Yahoo Finance chart endpoint | Stored in PostgreSQL; fetched incrementally (only the missing days). |
 | Instrument search | Yahoo Finance search endpoint | Unofficial; cached for 10 minutes. |
 | KAP disclosures | KAP website search endpoint (`kap.org.tr/tr/api/disclosure/members/byCriteria`) | Unofficial, personal low-frequency use. Commercial use needs MKK's licensed KAP data service. |
-| Economy headlines | RSS: AA, Bloomberg HT, TRT Haber, Dünya | Only headline, link and time are stored (kept for 14 days). |
+| Economy headlines | RSS: AA, Bloomberg HT, TRT Haber, Hürriyet, Dünya | Headline, link and time (kept for 14 days). |
+| Newspaper | RSS: international tech and business feeds, Turkish sports feeds, Teknoblog deals, a deal community feed, Turkish tech sites | Headline, short summary, photo link and time (kept for 14 days). Photos load from the outlet; every story links to the original. |
+| Translation | Helsinki-NLP opus-mt-tc-big-en-tr, run locally | CC-BY 4.0. Offline; no text is sent anywhere. |
 | IPO applications | SPK "İlk halka arz başvurusu" page | Official, HTML table. |
 | IPO approvals | SPK weekly bulletins (PDF, read with PdfPig) | Official. Approval is detected by company name in the approvals section; a missed spelling shows up as "left the list". |
 | Exchange rates | TCMB (`tcmb.gov.tr/kurlar/yyyyMM/ddMMyyyy.xml`) | Official and free. Published around 15:30 on business days. |
