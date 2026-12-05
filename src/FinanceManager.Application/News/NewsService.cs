@@ -3,13 +3,12 @@ using Microsoft.Extensions.Logging;
 
 namespace FinanceManager.Application.News;
 
-public class NewsService(INewsFeedSource source, INewsRepository repository, TimeProvider time, ILogger<NewsService> logger)
+public class NewsService(INewsFeedSource source, INewsRepository repository, ITranslator translator, TimeProvider time, ILogger<NewsService> logger)
 {
-    // Ücretsiz, herkese açık RSS akışları; gazetenin bölümlerine göre. Farklı yayın organları bir arada:
-    // aynı haberi kaç kaynağın verdiği, haberin önemini belirlemekte kullanılır (bkz. StoryClusterer).
+    // Ücretsiz, herkese açık RSS akışları. Aynı haberi kaç kaynağın verdiği, haberin önemini belirler (bkz. StoryClusterer).
     public static readonly IReadOnlyList<NewsFeed> Feeds =
     [
-        // Ekonomi
+        // Türkiye ekonomisi: KAP ve Haberler sayfasındaki haber bandı (gazetede değil).
         new("AA", "https://www.aa.com.tr/tr/rss/default?cat=ekonomi", NewsSection.Economy),
         new("Bloomberg HT", "https://www.bloomberght.com/rss/tum-haberler.xml", NewsSection.Economy),
         new("TRT Haber", "https://www.trthaber.com/ekonomi_articles.rss", NewsSection.Economy),
@@ -17,15 +16,25 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, Tim
         // Dünya'nın tek akışında gündem ve spor da var; sadece ekonomi bölümleri.
         new("Dünya", "https://www.dunya.com/rss?dunya", NewsSection.Economy, ["/ekonomi/", "/finans/", "/sirketler/", "/sektorler/"]),
 
-        // Gündem
-        new("AA", "https://www.aa.com.tr/tr/rss/default?cat=guncel", NewsSection.Agenda),
-        new("TRT Haber", "https://www.trthaber.com/gundem_articles.rss", NewsSection.Agenda),
-        new("Hürriyet", "https://www.hurriyet.com.tr/rss/gundem", NewsSection.Agenda),
-        new("Habertürk", "https://www.haberturk.com/rss/kategori/gundem.xml", NewsSection.Agenda),
-        new("Sabah", "https://www.sabah.com.tr/rss/gundem.xml", NewsSection.Agenda),
-        new("CNN Türk", "https://www.cnnturk.com/feed/rss/turkiye/news", NewsSection.Agenda),
+        // Dünyadan teknoloji (İngilizce, Türkçeye çevrilir)
+        new("The Verge", "https://www.theverge.com/rss/index.xml", NewsSection.Technology, Language: "en"),
+        new("Ars Technica", "https://feeds.arstechnica.com/arstechnica/index", NewsSection.Technology, Language: "en"),
+        new("TechCrunch", "https://techcrunch.com/feed/", NewsSection.Technology, Language: "en"),
+        new("Wired", "https://www.wired.com/feed/rss", NewsSection.Technology, Language: "en"),
+        new("MIT Technology Review", "https://www.technologyreview.com/feed/", NewsSection.Technology, Language: "en"),
+        new("BBC", "https://feeds.bbci.co.uk/news/technology/rss.xml", NewsSection.Technology, Language: "en"),
+        new("Engadget", "https://www.engadget.com/rss.xml", NewsSection.Technology, Language: "en"),
+        new("Hacker News", "https://news.ycombinator.com/rss", NewsSection.Technology, Language: "en"),
 
-        // Spor
+        // Dünya ekonomisi (İngilizce, Türkçeye çevrilir)
+        new("BBC", "https://feeds.bbci.co.uk/news/business/rss.xml", NewsSection.WorldEconomy, Language: "en"),
+        new("The Guardian", "https://www.theguardian.com/business/rss", NewsSection.WorldEconomy, Language: "en"),
+        new("CNBC", "https://www.cnbc.com/id/10000664/device/rss/rss.html", NewsSection.WorldEconomy, Language: "en"),
+        new("Financial Times", "https://www.ft.com/world?format=rss", NewsSection.WorldEconomy, Language: "en"),
+        new("WSJ", "https://feeds.a.dj.com/rss/RSSMarketsMain.xml", NewsSection.WorldEconomy, Language: "en"),
+        new("MarketWatch", "https://feeds.marketwatch.com/marketwatch/topstories/", NewsSection.WorldEconomy, Language: "en"),
+
+        // Spor (Türkiye)
         new("AA", "https://www.aa.com.tr/tr/rss/default?cat=spor", NewsSection.Sports),
         new("TRT Haber", "https://www.trthaber.com/spor_articles.rss", NewsSection.Sports),
         new("Hürriyet", "https://www.hurriyet.com.tr/rss/spor", NewsSection.Sports),
@@ -33,14 +42,15 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, Tim
         new("Sabah", "https://www.sabah.com.tr/rss/spor.xml", NewsSection.Sports),
         new("CNN Türk", "https://www.cnnturk.com/feed/rss/spor/news", NewsSection.Sports),
 
-        // Magazin
-        new("Hürriyet", "https://www.hurriyet.com.tr/rss/magazin", NewsSection.Magazine),
-        new("Habertürk", "https://www.haberturk.com/rss/kategori/magazin.xml", NewsSection.Magazine),
-        new("Milliyet", "https://www.milliyet.com.tr/rss/rssnew/magazinrss.xml", NewsSection.Magazine),
-        new("CNN Türk", "https://www.cnnturk.com/feed/rss/magazin/news", NewsSection.Magazine),
+        // Fırsatlar: indirim topluluğundan teknolojik ürünler + teknoloji sitelerinin indirim haberleri (TL fiyatlar).
+        new("Sıcak Fırsatlar", "https://sicakfirsatlar.com/feed.xml", NewsSection.Deals, Filter: FeedFilter.TechProducts),
+        new("Webtekno", "https://www.webtekno.com/rss.xml", NewsSection.Deals, Filter: FeedFilter.DealHeadlines),
+        new("ShiftDelete", "https://shiftdelete.net/feed", NewsSection.Deals, Filter: FeedFilter.DealHeadlines),
+        new("DonanımHaber", "https://www.donanimhaber.com/rss/tum/", NewsSection.Deals, Filter: FeedFilter.DealHeadlines),
     ];
 
     public const int RetentionDays = 14;
+    public const int TranslationBatch = 120;
 
     public async Task<int> SyncAsync(CancellationToken cancellationToken = default)
     {
@@ -50,10 +60,7 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, Tim
         {
             try
             {
-                var articles = (await source.GetAsync(feed, cancellationToken))
-                    .Where(a => feed.Accepts(a.Url) && !HeadlineQuality.IsJunk(a.Title))
-                    .Select(a => { a.Title = HeadlineQuality.Clean(a.Title); a.Section = feed.Section; return a; })
-                    .ToList();
+                var articles = Prepare(feed, await source.GetAsync(feed, cancellationToken));
                 added += await repository.AddNewAsync(articles, cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -66,13 +73,64 @@ public class NewsService(INewsFeedSource source, INewsRepository repository, Tim
         if (failures == Feeds.Count)
             throw new InvalidOperationException("Hiçbir haber akışı okunamadı.");
 
+        await TranslatePendingAsync(cancellationToken);
         await repository.DeleteOlderThanAsync(time.GetUtcNow().AddDays(-RetentionDays), cancellationToken);
         return added;
     }
 
-    // Ekonomi haber bandı (KAP ve Haberler sayfası, finans paneli).
+    // Akıştan gelenleri süz, bölümünü ve dilini işaretle. "static": doğrudan test edilir.
+    public static IReadOnlyList<NewsArticle> Prepare(NewsFeed feed, IReadOnlyList<NewsArticle> articles)
+        => articles
+            .Where(a => feed.Accepts(a.Url) && !HeadlineQuality.IsJunk(a.Title))
+            .Where(a => feed.Filter switch
+            {
+                FeedFilter.TechProducts => TechDeals.IsTechProduct($"{a.Title} {a.Summary}"),
+                FeedFilter.DealHeadlines => TechDeals.IsDealHeadline(a.Title) && TechDeals.IsTechProduct($"{a.Title} {a.Summary}"),
+                _ => true,
+            })
+            .Select(a =>
+            {
+                a.Title = HeadlineQuality.Clean(a.Title);
+                a.Section = feed.Section;
+                a.Language = feed.Language;
+                a.NeedsTranslation = feed.Language != "tr";
+                return a;
+            })
+            .ToList();
+
+    // Çeviri bekleyen haberleri yerel çeviri sunucusuna gönderir. Sunucu kapalıysa haberler İngilizce görünür
+    // ve bir sonraki senkronda (15 dk) yeniden denenir.
+    public async Task<int> TranslatePendingAsync(CancellationToken cancellationToken = default)
+    {
+        var pending = await repository.GetPendingTranslationAsync(TranslationBatch, cancellationToken);
+        if (pending.Count == 0) return 0;
+
+        // Başlık ve özet aynı istekte: sunucu özetlerden hangi kelimelerin özel ad olduğunu öğrenir.
+        var texts = pending.SelectMany(a => a.Summary is null ? new[] { a.Title } : [a.Title, a.Summary]).ToList();
+        var translated = await translator.TranslateAsync(texts, cancellationToken);
+        if (translated is null || translated.Count != texts.Count)
+        {
+            logger.LogInformation("Çeviri sunucusuna ulaşılamadı; {Count} haber çeviri bekliyor", pending.Count);
+            return 0;
+        }
+
+        var i = 0;
+        foreach (var article in pending)
+        {
+            article.OriginalTitle = article.Title;
+            article.Title = Truncate(translated[i++], 400);
+            if (article.Summary is not null) article.Summary = Truncate(translated[i++], 400);
+            article.NeedsTranslation = false;
+        }
+        await repository.SaveTranslationsAsync(pending, cancellationToken);
+        return pending.Count;
+    }
+
+    // Türkiye ekonomisi haber bandı (KAP ve Haberler sayfası, finans paneli).
     public async Task<IReadOnlyList<NewsView>> GetLatestAsync(int limit, CancellationToken cancellationToken = default)
         => (await repository.GetLatestAsync(Math.Clamp(limit, 1, 200), NewsSection.Economy, cancellationToken))
             .Select(a => new NewsView(a.Id, a.Source, a.Title, a.Url, a.PublishedAt))
             .ToList();
+
+    private static string Truncate(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
 }

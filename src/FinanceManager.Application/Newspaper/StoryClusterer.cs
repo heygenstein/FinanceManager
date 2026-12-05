@@ -14,7 +14,8 @@ public record Story(
     NewsSection Section,
     DateTimeOffset PublishedAt,
     string Url,
-    IReadOnlyList<StorySource> Sources)
+    IReadOnlyList<StorySource> Sources,
+    string? OriginalTitle = null)   // çevrilmiş haberin özgün başlığı
 {
     public int SourceCount => Sources.Count;
 }
@@ -145,6 +146,7 @@ public static class StoryClusterer
             main.Section,
             items.Max(a => a.PublishedAt),
             main.Url,
-            sources);
+            sources,
+            main.OriginalTitle);
     }
 }

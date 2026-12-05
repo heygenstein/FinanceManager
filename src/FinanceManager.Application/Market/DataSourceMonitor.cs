@@ -24,7 +24,7 @@ public class DataSourceMonitor(IDataSourceRunRepository runs, TimeProvider time,
         (DataSources.Tcmb, "TCMB gösterge kurları", "Merkez Bankası'nın her iş günü ~15:30'da yayımladığı kurlar", TimeSpan.FromDays(4)),
         (DataSources.Kap, "KAP bildirimleri", "Kamuyu Aydınlatma Platformu'ndaki şirket açıklamaları", TimeSpan.FromHours(2)),
         (DataSources.Ipo, "SPK halka arz", "SPK başvuru listesi ve haftalık bültenlerdeki onaylar", TimeSpan.FromDays(3)),
-        (DataSources.News, "Ekonomi haberleri", "AA, Bloomberg HT, TRT Haber ve Dünya RSS akışları", TimeSpan.FromHours(2)),
+        (DataSources.News, "Haber akışları", "Dünyadan teknoloji ve ekonomi (çevrilir), spor, fırsatlar ve Türkiye ekonomisi RSS akışları", TimeSpan.FromHours(2)),
     ];
 
     public async Task<int> RunAsync(string source, Func<CancellationToken, Task<int>> work, CancellationToken cancellationToken = default)

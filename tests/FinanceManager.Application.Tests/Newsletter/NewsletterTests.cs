@@ -280,11 +280,16 @@ public class BulletinSectionTests
     public void Html_RendersSectionsInNewspaperOrderWithPhotos()
     {
         var html = BulletinRenderer.Html(Edition(
-            new BulletinSection("Spor", [Story("Derbide kazanan yok", "https://img.x/spor.jpg")]),
-            new BulletinSection("Gündem", [Story("Meclis yeni yasayı kabul etti", "https://img.x/gundem.jpg"), Story("İkinci haber", null)])));
+            new BulletinSection("Teknoloji", [Story("Apple yeni çipini tanıttı", "https://img.x/tekno.jpg"), Story("İkinci haber", null)]),
+            new BulletinSection("Ekonomi", [Story("Fed faizi sabit tuttu", null)]),
+            new BulletinSection("Spor", [Story("Derbide kazanan yok", "https://img.x/spor.jpg")])));
 
-        Assert.Contains("https://img.x/gundem.jpg", html);
-        Assert.True(html.IndexOf("Meclis yeni yasayı", StringComparison.Ordinal) < html.IndexOf("Derbide", StringComparison.Ordinal));
+        Assert.Contains("https://img.x/tekno.jpg", html);
+        int At(string text) => html.IndexOf(text, StringComparison.Ordinal);
+        // Teknoloji → Ekonomi (piyasa kutularıyla) → Spor
+        Assert.True(At("Apple yeni çipini") < At("önemli bildirimler"));
+        Assert.True(At("önemli bildirimler") < At("Fed faizi sabit"));
+        Assert.True(At("Fed faizi sabit") < At("Derbide"));
         Assert.DoesNotContain("Haber bandı", html);
     }
 
@@ -299,7 +304,7 @@ public class BulletinSectionTests
     }
 
     [Fact]
-    public void Subject_UsesAgendaLeadWhenAvailable()
+    public void Subject_UsesFirstSectionLead()
     {
         var subject = BulletinRenderer.Subject(Edition(new BulletinSection("Gündem", [Story("Meclis yeni yasayı kabul etti", null)])));
         Assert.Equal("Sabah Bülteni · 5 Aralık Cumartesi: Meclis yeni yasayı kabul etti", subject);

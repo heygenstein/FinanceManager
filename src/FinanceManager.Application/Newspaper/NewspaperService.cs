@@ -11,7 +11,7 @@ namespace FinanceManager.Application.Newspaper;
 // Ekonomi sayfalarında piyasa, kur, KAP ve halka arz kutuları da yer alır.
 public record NewspaperPage(
     int Number,
-    string Section,          // front, agenda, economy, magazine, sports
+    string Section,          // front, technology, economy, sports, deals
     string Title,
     Story? Lead,
     IReadOnlyList<Story> Stories,
@@ -39,7 +39,8 @@ public interface INewspaperBuilder
 }
 
 // Haberleri bölümlere ayırır, kümeler ve 8 sayfalık gazeteye dizer:
-// 1 Manşet · 2–3 Gündem · 4–5 Spor · 6–7 Ekonomi · 8 Magazin (son sayfa).
+// 1 Manşet · 2–3 Teknoloji · 4–5 Ekonomi · 6–7 Spor · 8 Fırsatlar.
+// Teknoloji ve ekonomi dünya kaynaklarından (Türkçeye çevrilmiş), spor ve fırsatlar Türkiye'den.
 public class NewspaperService(
     INewsRepository news,
     IMarketDataProvider market,
@@ -75,7 +76,7 @@ public class NewspaperService(
             hasHistory ? applications.Where(a => a.FirstSeenAt >= now.AddDays(-1)).Select(a => a.Company).ToList() : [],
             applications.Where(a => a.ApprovedOn >= today.AddDays(-3)).Select(a => $"{a.Company} (bülten {a.ApprovalBulletinNo})").ToList());
 
-        var pages = Layout(Section(NewsSection.Agenda), Section(NewsSection.Economy), Section(NewsSection.Sports), Section(NewsSection.Magazine));
+        var pages = Layout(Section(NewsSection.Technology), Section(NewsSection.WorldEconomy), Section(NewsSection.Sports), Section(NewsSection.Deals));
 
         return new NewspaperEdition(
             today, today.DayOfYear, now,
@@ -86,13 +87,14 @@ public class NewspaperService(
 
     // Sayfa düzeni. "static": haber listeleriyle doğrudan test edilir.
     public static IReadOnlyList<NewspaperPage> Layout(
-        IReadOnlyList<Story> agenda, IReadOnlyList<Story> economy, IReadOnlyList<Story> sports, IReadOnlyList<Story> magazine)
+        IReadOnlyList<Story> technology, IReadOnlyList<Story> economy, IReadOnlyList<Story> sports, IReadOnlyList<Story> deals)
     {
-        // Ön sayfa manşeti: gündem ve ekonomiden en güçlü haber (en çok kaynağın verdiği).
-        var lead = agenda.Concat(economy).OrderByDescending(s => s.SourceCount).ThenByDescending(s => s.ImageUrl is not null).FirstOrDefault();
+        // Ön sayfa manşeti: teknolojinin en güçlü haberi (en çok kaynağın verdiği); teknoloji yoksa ekonominin.
+        var lead = (technology.Count > 0 ? technology : economy)
+            .OrderByDescending(s => s.SourceCount).ThenByDescending(s => s.ImageUrl is not null).FirstOrDefault();
 
         // Ön sayfa "bölümlerden": her bölümden manşet dışındaki ilk iki haber.
-        var highlights = new[] { agenda, sports, economy, magazine }
+        var highlights = new[] { technology, economy, sports, deals }
             .SelectMany(list => list.Where(s => s != lead).Take(2))
             .ToList();
 
@@ -110,13 +112,13 @@ public class NewspaperService(
         return
         [
             new NewspaperPage(1, "front", "Manşet", lead, highlights, [], ShowMarkets: true),
-            Page(2, "agenda", "Gündem", agenda, 0, 6, 6),
-            Page(3, "agenda", "Gündem", agenda, 13, 6, 10),
-            Page(4, "sports", "Spor", sports, 0, 6, 6),
-            Page(5, "sports", "Spor", sports, 13, 6, 10),
-            Page(6, "economy", "Ekonomi", economy, 0, 4, 0, markets: true, rates: true),
-            Page(7, "economy", "Ekonomi", economy, 5, 4, 8, kap: true, ipo: true),
-            Page(8, "magazine", "Magazin", magazine, 0, 8, 8),
+            Page(2, "technology", "Teknoloji", technology.Where(s => s != lead).ToList(), 0, 6, 6),
+            Page(3, "technology", "Teknoloji", technology.Where(s => s != lead).ToList(), 13, 6, 10),
+            Page(4, "economy", "Ekonomi", economy, 0, 4, 0, markets: true, rates: true),
+            Page(5, "economy", "Ekonomi", economy, 5, 4, 8, kap: true, ipo: true),
+            Page(6, "sports", "Spor", sports, 0, 6, 6),
+            Page(7, "sports", "Spor", sports, 13, 6, 10),
+            Page(8, "deals", "Fırsatlar", deals, 0, 15, 12),
         ];
     }
 }

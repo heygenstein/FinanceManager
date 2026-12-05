@@ -32,6 +32,9 @@ public class NewsArticleConfiguration : IEntityTypeConfiguration<NewsArticle>
         entity.Property(a => a.Url).HasMaxLength(600).IsRequired();
         entity.Property(a => a.Summary).HasMaxLength(400);
         entity.Property(a => a.ImageUrl).HasMaxLength(600);
+        entity.Property(a => a.Language).HasMaxLength(8).HasDefaultValue("tr");
+        entity.Property(a => a.OriginalTitle).HasMaxLength(400);
+        entity.HasIndex(a => a.NeedsTranslation).HasFilter("needs_translation");   // yalnızca bekleyenler
         entity.HasIndex(a => new { a.Section, a.PublishedAt });   // "bu bölümün son haberleri"
         entity.HasIndex(a => a.Url).IsUnique();   // aynı haber iki kez eklenmesin
         entity.HasIndex(a => a.PublishedAt);

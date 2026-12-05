@@ -10,8 +10,15 @@ public interface IDisclosureSource
 }
 
 // Section: akışın gazetedeki bölümü. SectionPaths: akış karışık içerik veriyorsa (gündem, spor...)
-// yalnızca bu yollarla başlayan haberler alınır.
-public record NewsFeed(string Source, string Url, NewsSection Section = NewsSection.Economy, IReadOnlyList<string>? SectionPaths = null)
+// yalnızca bu yollarla başlayan haberler alınır. Language: "en" ise haber Türkçeye çevrilir.
+// Filter: akıştan yalnızca teknolojik ürün fırsatlarını ya da indirim haberlerini almak için.
+public record NewsFeed(
+    string Source,
+    string Url,
+    NewsSection Section = NewsSection.Economy,
+    IReadOnlyList<string>? SectionPaths = null,
+    string Language = "tr",
+    FeedFilter Filter = FeedFilter.None)
 {
     public bool Accepts(string articleUrl)
         => SectionPaths is null
@@ -40,6 +47,8 @@ public interface INewsRepository
     Task<int> AddNewAsync(IReadOnlyList<NewsArticle> articles, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<NewsArticle>> GetLatestAsync(int limit, NewsSection? section = null, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<NewsArticle>> GetSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<NewsArticle>> GetPendingTranslationAsync(int limit, CancellationToken cancellationToken = default);
+    Task SaveTranslationsAsync(IReadOnlyList<NewsArticle> articles, CancellationToken cancellationToken = default);
     Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff, CancellationToken cancellationToken = default);
 }
 
@@ -63,3 +72,16 @@ public record DisclosureView(
     bool IsWatchlisted);
 
 public record NewsView(long Id, string Source, string Title, string Url, DateTimeOffset PublishedAt);
+
+public enum FeedFilter
+{
+    None,
+    TechProducts,    // indirim topluluğu: yalnızca teknolojik ürünler
+    DealHeadlines    // teknoloji sitesi: yalnızca "X indirime girdi" haberleri
+}
+
+// Yerel çeviri sunucusu. Ulaşılamazsa null döner; haberler çevrilmeyi bekler, sonraki senkronda yeniden denenir.
+public interface ITranslator
+{
+    Task<IReadOnlyList<string>?> TranslateAsync(IReadOnlyList<string> texts, CancellationToken cancellationToken = default);
+}

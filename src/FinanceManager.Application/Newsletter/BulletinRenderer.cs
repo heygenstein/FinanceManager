@@ -22,12 +22,12 @@ public static class BulletinRenderer
     public static string E(string? text) => (text ?? "")
         .Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("'", "&#39;");
 
-    // Konu satırı: gündemin baş haberi; gündem yoksa piyasa manşeti.
+    // Konu satırı: ilk bölümün (teknoloji) baş haberi; bölüm yoksa piyasa manşeti.
     public static string Subject(BulletinEdition e)
         => $"Sabah Bülteni · {e.Date.ToString("d MMMM dddd", Tr)}: {Truncate(Lead(e)?.Title ?? e.Headline, 70)}";
 
     private static Newspaper.Story? Lead(BulletinEdition e)
-        => e.Sections?.FirstOrDefault(s => s.Title == "Gündem")?.Stories.FirstOrDefault();
+        => e.Sections?.FirstOrDefault()?.Stories.FirstOrDefault();
 
     public static string Html(BulletinEdition e)
     {
@@ -41,12 +41,13 @@ public static class BulletinRenderer
               Sayı {e.IssueNumber} · Arkadaş baskısı<span style="float:right;">{E(e.Date.ToString("d MMMM yyyy, dddd", Tr))}</span></td></tr>
             <tr><td align="center" style="border-top:3px double {Ink};border-bottom:1px solid {Ink};padding:14px 0 10px;">
               <div style="font-family:{Serif};font-size:44px;font-weight:bold;letter-spacing:-1px;line-height:1;">Sabah Bülteni</div>
-              <div style="font-family:{Serif};font-style:italic;font-size:13px;color:{Muted};padding-top:6px;">{(e.Sections is { Count: > 0 } ? "Gündem, spor, ekonomi ve magazin; her sabah" : "Piyasalar, KAP ve halka arzlar; her sabah")}</div></td></tr>
+              <div style="font-family:{Serif};font-style:italic;font-size:13px;color:{Muted};padding-top:6px;">{(e.Sections is { Count: > 0 } ? "Dünyadan teknoloji ve ekonomi, spor ve fırsatlar; her sabah" : "Piyasalar, KAP ve halka arzlar; her sabah")}</div></td></tr>
             """);
 
         // Gündem önde (gazete sırası); ekonomi bölümü piyasa kutularıyla birlikte.
-        if (SectionOf(e, "Gündem") is { } agenda) html.Append(StorySection(agenda));
-        if (SectionOf(e, "Spor") is { } sports) html.Append(StorySection(sports));
+        // Gazete sırası: ekonomiden önceki bölümler, sonra ekonomi (piyasa kutularıyla), sonra kalanlar.
+        var (before, economy, after) = Split(e);
+        foreach (var section in before) html.Append(StorySection(section));
         if (e.Sections is { Count: > 0 }) html.Append(Section("Ekonomi"));
 
         html.Append($"""
@@ -116,9 +117,9 @@ public static class BulletinRenderer
             html.Append($"""<br><span style="font-style:italic;color:{Muted};">Son günlerde yeni onay ya da başvuru yok.</span>""");
         html.Append("</td></tr>");
 
-        // Gazete bölümleri (ekonominin haberleri, magazin, spor)
-        if (SectionOf(e, "Ekonomi") is { } economy) html.Append(StorySection(economy, header: false));
-        if (SectionOf(e, "Magazin") is { } magazine) html.Append(StorySection(magazine));
+        // Ekonominin haberleri ve ekonomiden sonraki bölümler (spor, fırsatlar)
+        if (economy is not null) html.Append(StorySection(economy, header: false));
+        foreach (var section in after) html.Append(StorySection(section));
 
         // Haber bandı (bölümler yoksa)
         if (e.Sections is not { Count: > 0 } && e.News.Count > 0)
@@ -137,7 +138,8 @@ public static class BulletinRenderer
 
         html.Append($"""
             <tr><td style="border-top:3px solid {Ink};margin-top:24px;padding-top:12px;font-size:11px;line-height:1.6;color:{Muted};">
-              <b style="color:{Ink};letter-spacing:2px;">KÜNYE ·</b> Sabah Bülteni kişisel bir projedir; veriler herkese açık kaynaklardan (Yahoo Finance, TCMB, KAP, SPK, AA, TRT Haber, Bloomberg HT, Dünya, Hürriyet, Habertürk, Sabah, CNN Türk, Milliyet) otomatik derlenir.
+              <b style="color:{Ink};letter-spacing:2px;">KÜNYE ·</b> Sabah Bülteni kişisel bir projedir; veriler herkese açık kaynaklardan (Yahoo Finance, TCMB, KAP, SPK ve haber siteleri) otomatik derlenir.
+              Yabancı haberler makine çevirisiyle Türkçeleştirilir; özgün haber için başlığa tıkla.
               Haberler; başlık, kaynağın kısa özeti ve fotoğrafıyla, kaynağına bağlantı verilerek paylaşılır. Haberi okumak için başlığa tıkla. <b>Bu bülten yatırım tavsiyesi değildir.</b>
               Almak istemiyorsan bu e-postayı yanıtlaman yeterli.
             </td></tr>
@@ -186,7 +188,14 @@ public static class BulletinRenderer
         return t.ToString();
     }
 
-    private static BulletinSection? SectionOf(BulletinEdition e, string title) => e.Sections?.FirstOrDefault(s => s.Title == title);
+    private static (IReadOnlyList<BulletinSection> Before, BulletinSection? Economy, IReadOnlyList<BulletinSection> After) Split(BulletinEdition e)
+    {
+        var sections = e.Sections ?? [];
+        var index = sections.ToList().FindIndex(s => s.Title == "Ekonomi");
+        return index < 0
+            ? (sections, null, [])
+            : (sections.Take(index).ToList(), sections[index], sections.Skip(index + 1).ToList());
+    }
 
     // Bölüm: baş haber geniş fotoğrafla; diğerleri solda küçük fotoğraf, sağda başlık.
     private static string StorySection(BulletinSection section, bool header = true)

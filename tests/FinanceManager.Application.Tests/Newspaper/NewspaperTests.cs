@@ -141,7 +141,7 @@ public class NewspaperLayoutTests
         var pages = NewspaperService.Layout(Many("g", NewsSection.Agenda, 40), Many("e", NewsSection.Economy, 20),
             Many("s", NewsSection.Sports, 40), Many("m", NewsSection.Magazine, 20));
 
-        Assert.Equal(["front", "agenda", "agenda", "sports", "sports", "economy", "economy", "magazine"], pages.Select(p => p.Section));
+        Assert.Equal(["front", "technology", "technology", "economy", "economy", "sports", "sports", "deals"], pages.Select(p => p.Section));
         Assert.Equal(Enumerable.Range(1, 8), pages.Select(p => p.Number));
     }
 
@@ -155,7 +155,10 @@ public class NewspaperLayoutTests
         Assert.Equal("büyük haber", pages[0].Lead!.Title);
         Assert.DoesNotContain(pages[0].Stories, s => s.Title == "büyük haber");
 
-        var agendaTitles = pages.Where(p => p.Section == "agenda")
+        // Manşet 2. sayfada tekrar etmez.
+        Assert.NotEqual("büyük haber", pages[1].Lead!.Title);
+
+        var agendaTitles = pages.Where(p => p.Section == "technology")
             .SelectMany(p => new[] { p.Lead }.Concat(p.Stories).Concat(p.Briefs)).OfType<Story>().Select(s => s.Title).ToList();
         Assert.Equal(agendaTitles.Count, agendaTitles.Distinct().Count());
     }

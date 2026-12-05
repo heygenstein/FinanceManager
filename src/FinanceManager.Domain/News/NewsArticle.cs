@@ -12,13 +12,21 @@ public class NewsArticle
     public string? ImageUrl { get; set; }
     public string Url { get; set; } = string.Empty;
     public DateTimeOffset PublishedAt { get; set; }
+
+    // Yabancı haberler Türkçeye çevrilir (yerel çeviri sunucusu). Çeviri bekleyen haberde Title hâlâ özgün dildedir.
+    public string Language { get; set; } = "tr";
+    public string? OriginalTitle { get; set; }
+    public bool NeedsTranslation { get; set; }
 }
 
-// Gazetenin bölümleri. Veritabanında int; değerler sabit.
+// Haber bölümleri. Veritabanında int; değerler sabit (eski kayıtlar silinene kadar 1 ve 3 de durur).
 public enum NewsSection
 {
-    Economy = 0,   // mevcut kayıtlar ekonomi akışlarından geldiği için varsayılan 0
-    Agenda = 1,    // gündem
+    Economy = 0,        // Türkiye ekonomisi: KAP ve Haberler sayfasındaki haber bandı
+    Agenda = 1,         // artık okunmuyor
     Sports = 2,
-    Magazine = 3
+    Magazine = 3,       // artık okunmuyor
+    Technology = 4,     // dünyadan teknoloji (çevrilir)
+    WorldEconomy = 5,   // dünya ekonomisi (çevrilir)
+    Deals = 6           // teknolojik ürün fırsatları
 }

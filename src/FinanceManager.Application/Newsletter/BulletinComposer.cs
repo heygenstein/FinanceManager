@@ -60,14 +60,14 @@ public class BulletinComposer(
 
     public const int StoriesPerSection = 5;
 
-    // Gazetenin bölümleri, gazete sırasıyla: gündem, spor, ekonomi, magazin; her birinden en önemli 5 haber.
+    // Gazetenin bölümleri, gazete sırasıyla: teknoloji, ekonomi, spor, fırsatlar; her birinden en önemli 5 haber.
     private async Task<IReadOnlyList<BulletinSection>> SectionsAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         var recent = await articles.GetSinceAsync(now.AddHours(-24), cancellationToken);
         if (recent.Count < 60) recent = await articles.GetSinceAsync(now.AddHours(-48), cancellationToken);
 
         (NewsSection Section, string Title)[] order =
-            [(NewsSection.Agenda, "Gündem"), (NewsSection.Sports, "Spor"), (NewsSection.Economy, "Ekonomi"), (NewsSection.Magazine, "Magazin")];
+            [(NewsSection.Technology, "Teknoloji"), (NewsSection.WorldEconomy, "Ekonomi"), (NewsSection.Sports, "Spor"), (NewsSection.Deals, "Fırsatlar")];
         return order
             .Select(o => new BulletinSection(o.Title,
                 FinanceManager.Application.Newspaper.StoryClusterer.Cluster(recent.Where(a => a.Section == o.Section), now)

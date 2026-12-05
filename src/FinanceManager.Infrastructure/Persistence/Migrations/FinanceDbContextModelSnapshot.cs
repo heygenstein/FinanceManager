@@ -502,6 +502,23 @@ namespace FinanceManager.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(600)")
                         .HasColumnName("image_url");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("tr")
+                        .HasColumnName("language");
+
+                    b.Property<bool>("NeedsTranslation")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needs_translation");
+
+                    b.Property<string>("OriginalTitle")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("original_title");
+
                     b.Property<DateTimeOffset>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("published_at");
@@ -535,6 +552,10 @@ namespace FinanceManager.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_news_articles");
+
+                    b.HasIndex("NeedsTranslation")
+                        .HasDatabaseName("ix_news_articles_needs_translation")
+                        .HasFilter("needs_translation");
 
                     b.HasIndex("PublishedAt")
                         .HasDatabaseName("ix_news_articles_published_at");

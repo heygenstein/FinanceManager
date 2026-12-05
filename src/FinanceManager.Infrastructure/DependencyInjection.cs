@@ -72,6 +72,13 @@ public static class DependencyInjection
         services.AddScoped<IDisclosureRepository, DisclosureRepository>();
         services.AddScoped<INewsRepository, NewsRepository>();
 
+        // Yerel çeviri sunucusu (tools/translator). İlk istekte model yüklenir; 120 haber ~10-20 sn.
+        services.AddHttpClient<ITranslator, LocalTranslator>(http =>
+        {
+            http.BaseAddress = new Uri(configuration["Translator:Url"] ?? "http://127.0.0.1:5057/");
+            http.Timeout = TimeSpan.FromMinutes(2);
+        });
+
         // Halka arz (SPK)
         services.AddHttpClient<ISpkSource, SpkClient>(http =>
         {

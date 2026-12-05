@@ -75,6 +75,23 @@ public class NewsRepository(IDbContextFactory<FinanceDbContext> dbFactory) : INe
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<NewsArticle>> GetPendingTranslationAsync(int limit, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        return await db.NewsArticles.AsNoTracking()
+            .Where(a => a.NeedsTranslation)
+            .OrderByDescending(a => a.PublishedAt)   // önce en yeniler (sabah gazetesine girecek olanlar)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task SaveTranslationsAsync(IReadOnlyList<NewsArticle> articles, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        db.NewsArticles.UpdateRange(articles);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<NewsArticle>> GetSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
