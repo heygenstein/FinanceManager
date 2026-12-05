@@ -119,7 +119,7 @@ public class NewsletterServiceTests
 
     [Theory]
     [InlineData("  Ali@Example.com ", "ali@example.com")]
-    [InlineData("ayse.yilmaz@gmail.com", "ayse.yilmaz@gmail.com")]
+    [InlineData("ayse.yilmaz@example.com", "ayse.yilmaz@example.com")]
     public void NormalizeEmail_AcceptsAndLowercases(string input, string expected)
     {
         Assert.Equal(expected, NewsletterService.NormalizeEmail(input));
