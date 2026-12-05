@@ -75,9 +75,46 @@ public static class StoryClusterer
                 clusters.Add((tokens, [article]));
         }
 
-        return clusters
-            .Select(c => ToStory(c.Items))
+        return MergeBySummary(clusters.Select(c => c.Items).ToList())
+            .Select(ToStory)
             .OrderByDescending(s => Score(s, now))
+            .ToList();
+    }
+
+    public const int MinSharedRareWords = 5;
+    public const int MaxRareFrequency = 4;   // bir kelime en çok 4 haberde geçiyorsa "nadir"
+
+    // İkinci aşama: başlıkları farklı yazılmış aynı haberi özetten yakalar.
+    // "Yaptırdığım herhangi bir işlem yok" ile "Fahriye Evcen'den estetik iddialarına yanıt" aynı haberdir:
+    // özetlerde ikisinde de "Fahriye, Evcen, estetik, herhangi, işlem" geçer ve bu kelimeler o gün az haberde geçer.
+    // Nadirlik sınırı 2 değil 4: aynı haberi 3 kaynak verince kelimeleri de 3 haberde geçer.
+    // Kural (5 Aralık haberleriyle ölçüldü; 45 birleştirmenin 44ü doğru): en çok 4 haberde geçen (nadir)
+    // en az 5 ortak kelime, bunlardan biri başlıkta, ve haberler farklı kaynaklardan. "Süper Lig, hafta" gibi sık kelimeler sayılmaz;
+    // tek kaynağın her özete koyduğu kalıp cümleler de "farklı kaynak" şartıyla elenir.
+    private static List<List<NewsArticle>> MergeBySummary(List<List<NewsArticle>> clusters)
+    {
+        var titles = clusters.Select(c => c.SelectMany(a => Tokens(a.Title)).ToHashSet()).ToList();
+        var bodies = clusters.Select((c, i) => c.SelectMany(a => Tokens(a.Summary ?? "")).Concat(titles[i]).ToHashSet()).ToList();
+        var frequency = bodies.SelectMany(b => b).CountBy(t => t).ToDictionary(x => x.Key, x => x.Value);
+
+        var parent = Enumerable.Range(0, clusters.Count).ToArray();
+        int Root(int i) => parent[i] == i ? i : parent[i] = Root(parent[i]);
+
+        for (var a = 0; a < clusters.Count; a++)
+        for (var b = a + 1; b < clusters.Count; b++)
+        {
+            if (clusters[a][0].Section != clusters[b][0].Section) continue;
+            if (clusters[a].Any(x => clusters[b].Any(y => y.Source == x.Source))) continue;
+
+            var rare = bodies[a].Where(t => bodies[b].Contains(t) && frequency[t] <= MaxRareFrequency).ToList();
+            if (rare.Count >= MinSharedRareWords && rare.Any(t => titles[a].Contains(t) || titles[b].Contains(t)))
+                parent[Root(b)] = Root(a);
+        }
+
+        return clusters
+            .Select((c, i) => (Root: Root(i), Items: c))
+            .GroupBy(x => x.Root)
+            .Select(g => g.SelectMany(x => x.Items).ToList())
             .ToList();
     }
 

@@ -64,6 +64,59 @@ public class StoryClustererTests
         Assert.Contains("deprem", stories[0].Title);
     }
 
+    private static NewsArticle B(string source, string title, string summary, NewsSection section = NewsSection.Magazine) =>
+        A(source, title, section: section) is var a ? WithSummary(a, summary) : a;
+
+    private static NewsArticle WithSummary(NewsArticle a, string summary) { a.Summary = summary; return a; }
+
+    // Gazeteyi dolduran, birbirinden farklı haberler: kelime sıklığı gerçekçi olsun.
+    private static IEnumerable<NewsArticle> Filler(NewsSection section) =>
+    [
+        B("AA", "Süper Lig'de 14. hafta yarın başlıyor", "Trendyol Süper Lig'de 14. hafta maçları yarın oynanacak.", section),
+        B("TRT Haber", "Milli takım kampa giriyor", "A Milli Takım hazırlık maçları için kampa girecek.", section),
+        B("Sabah", "Ünlü şarkıcı yeni albümünü duyurdu", "Sevilen şarkıcı yeni albümünün çıkış tarihini paylaştı.", section),
+    ];
+
+    [Fact]
+    public void Cluster_MergesSameStoryWithDifferentHeadlinesBySummary()
+    {
+        var stories = StoryClusterer.Cluster(Filler(NewsSection.Magazine).Concat(
+        [
+            B("Habertürk", "\"Yaptırdığım herhangi bir işlem yok\"",
+                "Oyuncu Fahriye Evcen, Demet Akalın'ın yorumuna yanıt verdi. Estetik iddialarını reddeden oyuncu, \"Yaptırdığım herhangi bir işlem yok\" dedi."),
+            B("CNN Türk", "Burak Özçivit'in eşi Fahriye Evcen'den 'estetik' iddialarına yanıt",
+                "Fahriye Evcen, estetik iddialarına dair ilk kez açıklamada bulundu. 'Yaptırdığım herhangi bir işlem yok' diyen yıldız, nelere dikkat ettiğini sıraladı."),
+        ]), Now);
+
+        var evcen = Assert.Single(stories, s => s.Sources.Any(x => x.Source == "CNN Türk"));
+        Assert.Equal(["CNN Türk", "Habertürk"], evcen.Sources.Select(x => x.Source).Order());
+    }
+
+    [Fact]
+    public void Cluster_DoesNotMergeBySummary_WhenSameSourceTemplate()
+    {
+        // Aynı kaynağın her maç haberine koyduğu kalıp cümle: farklı maçlar birleşmemeli.
+        var stories = StoryClusterer.Cluster(Filler(NewsSection.Sports).Concat(
+        [
+            B("Sabah", "Fenerbahçe, Başakşehir deplasmanında", "Maçın heyecanı canlı sohbet odasında yaşanıyor, misli ile takip et.", NewsSection.Sports),
+            B("Sabah", "Chelsea'nin konuğu Liverpool", "Maçın heyecanı canlı sohbet odasında yaşanıyor, misli ile takip et.", NewsSection.Sports),
+        ]), Now);
+
+        Assert.Equal(5, stories.Count);
+    }
+
+    [Fact]
+    public void Cluster_DoesNotMergeBySummary_WhenOnlyCommonWordsShared()
+    {
+        var stories = StoryClusterer.Cluster(Filler(NewsSection.Sports).Concat(
+        [
+            B("AA", "Trabzonspor, Arca Çorum FK'yi konuk edecek", "Trendyol Süper Lig'in 14. haftasında Trabzonspor yarın sahasında karşılaşacak.", NewsSection.Sports),
+            B("Sabah", "Beşiktaş, Samsunspor'u ağırlayacak", "Trendyol Süper Lig'in 14. haftasında Beşiktaş yarın sahasında karşılaşacak.", NewsSection.Sports),
+        ]), Now);
+
+        Assert.Equal(5, stories.Count);
+    }
+
     [Fact]
     public void Similarity_IgnoresSuffixesAndStopWords()
     {
