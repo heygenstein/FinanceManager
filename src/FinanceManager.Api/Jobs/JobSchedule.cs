@@ -2,6 +2,7 @@ using FinanceManager.Application.Alerts;
 using FinanceManager.Application.Ipo;
 using FinanceManager.Application.Market;
 using FinanceManager.Application.News;
+using FinanceManager.Application.Newsletter;
 using Hangfire;
 
 namespace FinanceManager.Api.Jobs;
@@ -45,6 +46,9 @@ public static class JobSchedule
         // Sabah özeti: her gün 08:30.
         recurring.AddOrUpdate<AlertJobs>("morning-summary", jobs => jobs.SendMorningSummaryAsync(CancellationToken.None), "30 8 * * *", options);
 
+        // Arkadaşlara giden e-posta bülteni: her gün 08:30.
+        recurring.AddOrUpdate<NewsletterJobs>("newsletter", jobs => jobs.SendDailyAsync(CancellationToken.None), "30 8 * * *", options);
+
         // Açılışta bir kez: bilgisayar kapalıyken kaçırılan veriyi tamamla. İşler artımlı olduğu için
         // veri zaten günceldeyse birkaç saniyede biter.
         Enqueue(background, DataSources.PriceHistory);
@@ -56,6 +60,8 @@ public static class JobSchedule
         // 08:30'dan sonra açıldıysa günün özeti (henüz gönderilmediyse) yine gelsin.
         // Önce veriler tazelensin diye 2 dakika sonra çalışır.
         background.Schedule<AlertJobs>(jobs => jobs.SendMorningSummaryIfDueAsync(CancellationToken.None), TimeSpan.FromMinutes(2));
+        // Bülten de: 08:30-12:00 arası açıldıysa ve bugün gönderilmediyse (veriler tazelensin diye 3 dk sonra).
+        background.Schedule<NewsletterJobs>(jobs => jobs.SendIfDueAsync(CancellationToken.None), TimeSpan.FromMinutes(3));
     }
 
     // "Şimdi güncelle" düğmesi de bunu kullanır. Bilinmeyen kaynak için false.

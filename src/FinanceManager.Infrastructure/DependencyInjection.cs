@@ -2,11 +2,13 @@ using FinanceManager.Application.Alerts;
 using FinanceManager.Application.Ipo;
 using FinanceManager.Application.Market;
 using FinanceManager.Application.News;
+using FinanceManager.Application.Newsletter;
 using FinanceManager.Application.PersonalFinance;
 using FinanceManager.Infrastructure.Alerts;
 using FinanceManager.Infrastructure.Ipo;
 using FinanceManager.Infrastructure.Market;
 using FinanceManager.Infrastructure.News;
+using FinanceManager.Infrastructure.Newsletter;
 using FinanceManager.Infrastructure.PersonalFinance;
 using FinanceManager.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -90,6 +92,10 @@ public static class DependencyInjection
             // ÖNEMLİ: bot anahtarı istek adresinde. Varsayılan HttpClient logları adresi yazar;
             // anahtar log dosyalarına düşmesin diye bu istemcinin tüm logları kapalı.
             .RemoveAllLoggers();
+
+        // E-posta bülteni (Gmail SMTP; ayarlar user-secrets'ta)
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<INewsletterRepository, NewsletterRepository>();
 
         return services;
     }

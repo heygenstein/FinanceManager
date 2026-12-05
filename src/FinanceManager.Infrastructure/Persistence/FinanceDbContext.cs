@@ -2,6 +2,7 @@ using FinanceManager.Domain.Alerts;
 using FinanceManager.Domain.Ipo;
 using FinanceManager.Domain.Market;
 using FinanceManager.Domain.News;
+using FinanceManager.Domain.Newsletter;
 using FinanceManager.Domain.PersonalFinance;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +38,10 @@ public class FinanceDbContext(DbContextOptions<FinanceDbContext> options) : DbCo
     // Alarmlar
     public DbSet<AlertRule> AlertRules => Set<AlertRule>();
     public DbSet<Notification> Notifications => Set<Notification>();
+
+    // E-posta bülteni
+    public DbSet<Subscriber> Subscribers => Set<Subscriber>();
+    public DbSet<NewsletterIssue> NewsletterIssues => Set<NewsletterIssue>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

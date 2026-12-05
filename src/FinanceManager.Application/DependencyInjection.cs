@@ -2,6 +2,7 @@ using FinanceManager.Application.Alerts;
 using FinanceManager.Application.Ipo;
 using FinanceManager.Application.Market;
 using FinanceManager.Application.News;
+using FinanceManager.Application.Newsletter;
 using FinanceManager.Application.PersonalFinance;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -41,6 +42,11 @@ public static class DependencyInjection
         services.AddScoped<AlertService>();
         services.AddScoped<MorningSummaryService>();
         services.AddScoped<AlertJobs>();
+
+        // Arkadaşlara giden e-posta bülteni
+        services.AddScoped<IBulletinComposer, BulletinComposer>();
+        services.AddScoped<NewsletterService>();
+        services.AddScoped<NewsletterJobs>();
 
         return services;
     }
