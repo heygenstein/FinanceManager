@@ -11,9 +11,12 @@ import type {
   InstrumentInfo,
   IpoBoard,
   MarketQuote,
+  NewsletterIssue,
+  NewsletterStatus,
   NotificationView,
   NewsView,
   Overview,
+  SubscriberView,
   PriceHistoryView,
   TcmbView,
   Transaction,
@@ -88,5 +91,15 @@ export const api = {
   notifications: (limit = 50) => request<NotificationView[]>(`/notifications?limit=${limit}`),
   unreadCount: () => request<{ count: number }>("/notifications/unread-count"),
   markAllRead: () => request<void>("/notifications/read-all", { method: "POST" }),
+  newsletterStatus: () => request<NewsletterStatus>("/newsletter/status"),
+  newsletterIssues: () => request<NewsletterIssue[]>("/newsletter/issues"),
+  subscribers: () => request<SubscriberView[]>("/newsletter/subscribers"),
+  addSubscriber: (email: string, name: string) =>
+    request<{ id: number }>("/newsletter/subscribers", { method: "POST", body: JSON.stringify({ email, name }) }),
+  setSubscriberActive: (id: number, isActive: boolean) =>
+    request<void>(`/newsletter/subscribers/${id}`, { method: "PATCH", body: JSON.stringify({ isActive }) }),
+  removeSubscriber: (id: number) => request<void>(`/newsletter/subscribers/${id}`, { method: "DELETE" }),
+  sendNewsletterTest: () => request<void>("/newsletter/test", { method: "POST" }),
+  sendNewsletterNow: () => request<{ sent: number }>("/newsletter/send", { method: "POST" }),
   refreshDataSource: (source: string) => request<void>(`/system/data-sources/${source}/refresh`, { method: "POST" }),
 }

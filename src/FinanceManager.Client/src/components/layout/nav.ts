@@ -12,4 +12,5 @@ export const navItems: NavItem[] = [
   { title: "KAP ve Haberler", href: "/haberler" },
   { title: "Halka Arz", href: "/halka-arz" },
   { title: "Alarmlar", href: "/alarmlar" },
+  { title: "Bülten", href: "/bulten" },
 ]

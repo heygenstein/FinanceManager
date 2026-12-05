@@ -10,6 +10,7 @@ import { DashboardPage } from "@/pages/dashboard-page"
 import { IpoPage } from "@/pages/ipo-page"
 import { MarketsPage } from "@/pages/markets-page"
 import { NewsPage } from "@/pages/news-page"
+import { NewsletterPage } from "@/pages/newsletter-page"
 import { TransactionsPage } from "@/pages/transactions-page"
 
 const queryClient = new QueryClient({
@@ -37,6 +38,7 @@ export default function App() {
                   <Route path="haberler" element={<NewsPage />} />
                   <Route path="halka-arz" element={<IpoPage />} />
                   <Route path="alarmlar" element={<AlertsPage />} />
+                  <Route path="bulten" element={<NewsletterPage />} />
                 </Route>
               </Routes>
             </AppActionsProvider>

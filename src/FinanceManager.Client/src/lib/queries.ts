@@ -232,3 +232,35 @@ export function useAlertActions() {
     readAll: useMutation({ mutationFn: api.markAllRead, onSuccess: invalidate, onError }),
   }
 }
+
+// --- E-posta bülteni ---
+
+const newsletterKeys = { status: ["newsletter-status"] as const, issues: ["newsletter-issues"] as const, subscribers: ["subscribers"] as const }
+
+export const useNewsletterStatus = () => useQuery({ queryKey: newsletterKeys.status, queryFn: api.newsletterStatus })
+export const useNewsletterIssues = () => useQuery({ queryKey: newsletterKeys.issues, queryFn: api.newsletterIssues })
+export const useSubscribers = () => useQuery({ queryKey: newsletterKeys.subscribers, queryFn: api.subscribers })
+
+export function useNewsletterActions() {
+  const client = useQueryClient()
+  const invalidate = () => Promise.all(Object.values(newsletterKeys).map((queryKey) => client.invalidateQueries({ queryKey })))
+  const onError = (error: Error) => toast.error(error.message)
+  return {
+    add: useMutation({ mutationFn: (s: { email: string; name: string }) => api.addSubscriber(s.email, s.name), onSuccess: invalidate }),
+    toggle: useMutation({ mutationFn: (s: { id: number; isActive: boolean }) => api.setSubscriberActive(s.id, s.isActive), onSuccess: invalidate, onError }),
+    remove: useMutation({ mutationFn: (id: number) => api.removeSubscriber(id), onSuccess: invalidate, onError }),
+    test: useMutation({
+      mutationFn: api.sendNewsletterTest,
+      onSuccess: () => toast.success("Deneme bülteni kendi adresine gönderildi", { description: "Gelen kutunu (ve spam klasörünü) kontrol et." }),
+      onError,
+    }),
+    sendNow: useMutation({
+      mutationFn: api.sendNewsletterNow,
+      onSuccess: async (r) => {
+        await invalidate()
+        toast(r.sent > 0 ? `Bülten ${r.sent} kişiye gönderildi` : "Gönderilmedi: bugünün sayısı zaten gitmiş ya da aktif abone yok")
+      },
+      onError,
+    }),
+  }
+}

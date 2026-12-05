@@ -46,6 +46,13 @@ The app looks like a personal morning newspaper, not a generic dashboard:
   - Notification inbox with unread count in the masthead and a toast when a new one arrives while the app is open
   - Morning summary at 08:30 (or when the PC is turned on later): markets, watchlist movers, KAP, IPOs and the ledger
   - Optional Telegram delivery: the bot token lives in user secrets; request logging is disabled for that client so the token never reaches log files
+- **Email newsletter** ("Arkadaş baskısı")
+  - A shared morning edition sent by email at 08:30 to friends who asked for it: headline of the day, markets, TCMB rates, important KAP disclosures, IPO status and headlines (links only), with a "not investment advice" note
+  - No personal data: the ledger and the watchlist are never included
+  - One separate email per recipient, so nobody sees the other addresses; addresses stay in the local database and are never logged
+  - Sent once per day; if the PC starts after 08:30, it is sent until 12:00
+  - Newspaper-style HTML email plus a plain-text part; browser preview and a "send me a test" button
+  - Gmail SMTP (MailKit) with an app password stored in user secrets
 - **Background jobs** (Hangfire): price history every 30 minutes during the session and twice a day; TCMB rates after 15:40 on weekdays; KAP every 5 minutes (07:00-24:00); news feeds every 15 minutes; SPK IPO list and bulletins four times a day on weekdays; alerts every 5 minutes; morning summary at 08:30. On startup, data missed while the PC was off is fetched.
 - **Transactions**: grouped by day, filters (type, category, month, search), delete with undo
 - **Command palette** (`Ctrl K`) and shortcuts (`N` new expense, `G` new income)
@@ -98,6 +105,17 @@ CREATE DATABASE financemanager OWNER financemanager ENCODING 'UTF8';
 ```powershell
 dotnet user-secrets set "ConnectionStrings:FinanceDb" "Host=localhost;Port=5432;Database=financemanager;Username=financemanager;Password=<your-password>" --project src/FinanceManager.Api
 ```
+
+### Email newsletter (Gmail)
+
+Turn on 2-step verification, create an app password at myaccount.google.com/apppasswords, then:
+
+```powershell
+dotnet user-secrets set "Email:Username" "<gmail address>" --project src/FinanceManager.Api
+dotnet user-secrets set "Email:Password" "<app password>" --project src/FinanceManager.Api
+```
+
+Add subscribers on the "Bülten" page, preview the edition, and send yourself a test first.
 
 ### Telegram (optional)
 

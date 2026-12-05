@@ -1,4 +1,4 @@
-import { BellRing, CandlestickChart, Database, Landmark, LayoutDashboard, Moon, Newspaper, ReceiptText, Sun, Trash2, TrendingDown, TrendingUp } from "lucide-react"
+import { BellRing, CandlestickChart, Mail, Database, Landmark, LayoutDashboard, Moon, Newspaper, ReceiptText, Sun, Trash2, TrendingDown, TrendingUp } from "lucide-react"
 import { useTheme } from "next-themes"
 import { useNavigate } from "react-router"
 import { useAppActions } from "@/components/layout/app-actions"
@@ -66,6 +66,9 @@ export function CommandMenu() {
           </CommandItem>
           <CommandItem onSelect={() => run(() => navigate("/alarmlar"))}>
             <BellRing /> Alarmlar ve bildirimler
+          </CommandItem>
+          <CommandItem onSelect={() => run(() => navigate("/bulten"))}>
+            <Mail /> Bülten: arkadaş baskısı
           </CommandItem>
         </CommandGroup>
 

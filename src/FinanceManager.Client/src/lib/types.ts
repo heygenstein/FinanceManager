@@ -232,3 +232,29 @@ export interface ChannelStatus {
   name: string
   isConfigured: boolean
 }
+
+export interface SubscriberView {
+  id: number
+  email: string
+  name: string | null
+  isActive: boolean
+  createdAt: string
+}
+
+export interface NewsletterIssue {
+  date: string
+  issueNumber: number
+  subject: string
+  startedAt: string
+  finishedAt: string | null
+  sentCount: number
+  failedCount: number
+}
+
+export interface NewsletterStatus {
+  emailConfigured: boolean
+  fromAddress: string | null
+  activeSubscribers: number
+  sendAt: string
+  today: NewsletterIssue | null
+}
