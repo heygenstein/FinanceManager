@@ -265,3 +265,43 @@ public class NewsletterServiceTests
             => Task.FromResult<IReadOnlyList<NewsletterIssue>>(Issues.Take(count).ToList());
     }
 }
+
+public class BulletinSectionTests
+{
+    private static FinanceManager.Application.Newspaper.Story Story(string title, string? image, string url = "https://aa.com.tr/x") =>
+        new(title, "Kısa özet", image, FinanceManager.Domain.News.NewsSection.Agenda, DateTimeOffset.UnixEpoch, url,
+            [new FinanceManager.Application.Newspaper.StorySource("AA", url)]);
+
+    private static BulletinEdition Edition(params BulletinSection[] sections) => new(
+        new DateOnly(2026, 12, 5), 339, DateTimeOffset.UnixEpoch, "Borsa yükselişte", null, [], null, [],
+        new IpoSnapshot(0, [], []), [], sections);
+
+    [Fact]
+    public void Html_RendersSectionsInNewspaperOrderWithPhotos()
+    {
+        var html = BulletinRenderer.Html(Edition(
+            new BulletinSection("Spor", [Story("Derbide kazanan yok", "https://img.x/spor.jpg")]),
+            new BulletinSection("Gündem", [Story("Meclis yeni yasayı kabul etti", "https://img.x/gundem.jpg"), Story("İkinci haber", null)])));
+
+        Assert.Contains("https://img.x/gundem.jpg", html);
+        Assert.True(html.IndexOf("Meclis yeni yasayı", StringComparison.Ordinal) < html.IndexOf("Derbide", StringComparison.Ordinal));
+        Assert.DoesNotContain("Haber bandı", html);
+    }
+
+    [Fact]
+    public void Html_SkipsInsecurePhotosAndLinks()
+    {
+        var html = BulletinRenderer.Html(Edition(new BulletinSection("Gündem",
+            [Story("Güvenli haber", "http://img.x/a.jpg"), Story("Güvensiz bağlantı", null, "javascript:alert(1)")])));
+
+        Assert.DoesNotContain("http://img.x/a.jpg", html);
+        Assert.DoesNotContain("javascript:", html);
+    }
+
+    [Fact]
+    public void Subject_UsesAgendaLeadWhenAvailable()
+    {
+        var subject = BulletinRenderer.Subject(Edition(new BulletinSection("Gündem", [Story("Meclis yeni yasayı kabul etti", null)])));
+        Assert.Equal("Sabah Bülteni · 5 Aralık Cumartesi: Meclis yeni yasayı kabul etti", subject);
+    }
+}

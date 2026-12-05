@@ -41,7 +41,11 @@ public record BulletinEdition(
     TcmbView? Rates,
     IReadOnlyList<DisclosureView> Kap,
     IpoSnapshot Ipo,
-    IReadOnlyList<NewsView> News);
+    IReadOnlyList<NewsView> News,
+    IReadOnlyList<BulletinSection>? Sections = null);
+
+// Gazetenin bir bölümü e-postada: baş haber fotoğraflı, ardından kısa haberler.
+public record BulletinSection(string Title, IReadOnlyList<FinanceManager.Application.Newspaper.Story> Stories);
 
 public record IpoSnapshot(int InReview, IReadOnlyList<string> NewApplications, IReadOnlyList<string> Approvals);
 

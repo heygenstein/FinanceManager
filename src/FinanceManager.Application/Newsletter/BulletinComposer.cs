@@ -18,6 +18,7 @@ public class BulletinComposer(
     IDisclosureRepository disclosures,
     IIpoRepository ipo,
     NewsService news,
+    INewsRepository articles,
     TimeProvider time) : IBulletinComposer
 {
     public async Task<BulletinEdition> ComposeAsync(CancellationToken cancellationToken = default)
@@ -53,6 +54,25 @@ public class BulletinComposer(
             kap,
             snapshot,
             // Aynı haberin farklı kaynaklardaki kopyaları ayıklanır; 10 farklı başlık kalır.
-            HeadlineDeduplicator.Distinct(await news.GetLatestAsync(30, cancellationToken)).Take(10).ToList());
+            HeadlineDeduplicator.Distinct(await news.GetLatestAsync(30, cancellationToken)).Take(10).ToList(),
+            await SectionsAsync(now, cancellationToken));
+    }
+
+    public const int StoriesPerSection = 5;
+
+    // Gazetenin bölümleri: gündem, ekonomi, magazin, spor; her birinden en önemli 5 haber.
+    private async Task<IReadOnlyList<BulletinSection>> SectionsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var recent = await articles.GetSinceAsync(now.AddHours(-24), cancellationToken);
+        if (recent.Count < 60) recent = await articles.GetSinceAsync(now.AddHours(-48), cancellationToken);
+
+        (NewsSection Section, string Title)[] order =
+            [(NewsSection.Agenda, "Gündem"), (NewsSection.Economy, "Ekonomi"), (NewsSection.Magazine, "Magazin"), (NewsSection.Sports, "Spor")];
+        return order
+            .Select(o => new BulletinSection(o.Title,
+                FinanceManager.Application.Newspaper.StoryClusterer.Cluster(recent.Where(a => a.Section == o.Section), now)
+                    .Take(StoriesPerSection).ToList()))
+            .Where(s => s.Stories.Count > 0)
+            .ToList();
     }
 }

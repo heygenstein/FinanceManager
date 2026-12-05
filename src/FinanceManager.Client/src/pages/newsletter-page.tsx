@@ -19,7 +19,7 @@ export function NewsletterPage() {
         <h1 className="headline mt-2 text-5xl">Arkadaş baskısı</h1>
         <p className="deck mt-2 max-w-2xl text-lg text-muted-foreground">
           Her sabah {status?.sendAt.slice(0, 5) ?? "08:30"}'da listedeki arkadaşlarına e-postayla giden Sabah Bülteni. Hesap defterin ve takip
-          listen bu baskıya girmez; yalnızca piyasalar, TCMB, KAP, halka arz ve haber başlıkları.
+          listen bu baskıya girmez; içinde fotoğraflı gündem, ekonomi (piyasalar, TCMB, KAP, halka arz), magazin ve spor var.
         </p>
       </header>
 

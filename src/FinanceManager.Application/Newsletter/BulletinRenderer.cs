@@ -22,8 +22,12 @@ public static class BulletinRenderer
     public static string E(string? text) => (text ?? "")
         .Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("'", "&#39;");
 
+    // Konu satırı: gündemin baş haberi; gündem yoksa piyasa manşeti.
     public static string Subject(BulletinEdition e)
-        => $"Sabah Bülteni · {e.Date.ToString("d MMMM dddd", Tr)}: {Truncate(e.Headline, 70)}";
+        => $"Sabah Bülteni · {e.Date.ToString("d MMMM dddd", Tr)}: {Truncate(Lead(e)?.Title ?? e.Headline, 70)}";
+
+    private static Newspaper.Story? Lead(BulletinEdition e)
+        => e.Sections?.FirstOrDefault(s => s.Title == "Gündem")?.Stories.FirstOrDefault();
 
     public static string Html(BulletinEdition e)
     {
@@ -37,9 +41,16 @@ public static class BulletinRenderer
               Sayı {e.IssueNumber} · Arkadaş baskısı<span style="float:right;">{E(e.Date.ToString("d MMMM yyyy, dddd", Tr))}</span></td></tr>
             <tr><td align="center" style="border-top:3px double {Ink};border-bottom:1px solid {Ink};padding:14px 0 10px;">
               <div style="font-family:{Serif};font-size:44px;font-weight:bold;letter-spacing:-1px;line-height:1;">Sabah Bülteni</div>
-              <div style="font-family:{Serif};font-style:italic;font-size:13px;color:{Muted};padding-top:6px;">Piyasalar, KAP ve halka arzlar; her sabah</div></td></tr>
+              <div style="font-family:{Serif};font-style:italic;font-size:13px;color:{Muted};padding-top:6px;">{(e.Sections is { Count: > 0 } ? "Gündem, ekonomi, magazin ve spor; her sabah" : "Piyasalar, KAP ve halka arzlar; her sabah")}</div></td></tr>
+            """);
+
+        // Gündem önde (gazete sırası); ekonomi bölümü piyasa kutularıyla birlikte.
+        if (SectionOf(e, "Gündem") is { } agenda) html.Append(StorySection(agenda));
+        if (e.Sections is { Count: > 0 }) html.Append(Section("Ekonomi"));
+
+        html.Append($"""
             <tr><td style="padding:20px 0 6px;">
-              <div style="font-size:11px;font-weight:bold;letter-spacing:2px;color:{Brand};text-transform:uppercase;">Günün manşeti</div>
+              <div style="font-size:11px;font-weight:bold;letter-spacing:2px;color:{Brand};text-transform:uppercase;">{(e.Sections is { Count: > 0 } ? "Piyasaların manşeti" : "Günün manşeti")}</div>
               <div style="font-family:{Serif};font-size:28px;font-weight:bold;line-height:1.15;padding-top:6px;">{E(e.Headline)}</div>
             """);
         if (e.Paragraph is { Length: > 0 } paragraph)
@@ -104,8 +115,13 @@ public static class BulletinRenderer
             html.Append($"""<br><span style="font-style:italic;color:{Muted};">Son günlerde yeni onay ya da başvuru yok.</span>""");
         html.Append("</td></tr>");
 
-        // Haber bandı
-        if (e.News.Count > 0)
+        // Gazete bölümleri (ekonominin haberleri, magazin, spor)
+        if (SectionOf(e, "Ekonomi") is { } economy) html.Append(StorySection(economy, header: false));
+        foreach (var title in new[] { "Magazin", "Spor" })
+            if (SectionOf(e, title) is { } section) html.Append(StorySection(section));
+
+        // Haber bandı (bölümler yoksa)
+        if (e.Sections is not { Count: > 0 } && e.News.Count > 0)
         {
             html.Append(Section("Haber bandı"));
             html.Append("<tr><td>");
@@ -121,8 +137,8 @@ public static class BulletinRenderer
 
         html.Append($"""
             <tr><td style="border-top:3px solid {Ink};margin-top:24px;padding-top:12px;font-size:11px;line-height:1.6;color:{Muted};">
-              <b style="color:{Ink};letter-spacing:2px;">KÜNYE ·</b> Sabah Bülteni kişisel bir projedir; veriler herkese açık kaynaklardan (Yahoo Finance, TCMB, KAP, SPK, AA, Bloomberg HT, TRT Haber, Dünya) otomatik derlenir.
-              Haberlerin yalnızca başlıkları ve bağlantıları paylaşılır. <b>Bu bülten yatırım tavsiyesi değildir.</b>
+              <b style="color:{Ink};letter-spacing:2px;">KÜNYE ·</b> Sabah Bülteni kişisel bir projedir; veriler herkese açık kaynaklardan (Yahoo Finance, TCMB, KAP, SPK, AA, TRT Haber, Bloomberg HT, Dünya, Hürriyet, Habertürk, Sabah, CNN Türk, Milliyet) otomatik derlenir.
+              Haberler; başlık, kaynağın kısa özeti ve fotoğrafıyla, kaynağına bağlantı verilerek paylaşılır. Haberi okumak için başlığa tıkla. <b>Bu bülten yatırım tavsiyesi değildir.</b>
               Almak istemiyorsan bu e-postayı yanıtlaman yeterli.
             </td></tr>
             </table></td></tr></table></body></html>
@@ -156,7 +172,12 @@ public static class BulletinRenderer
         t.AppendLine().AppendLine("HALKA ARZ").AppendLine($"  {e.Ipo.InReview} başvuru SPK incelemesinde.");
         foreach (var a in e.Ipo.Approvals) t.AppendLine($"  Yeni onay: {a}");
         foreach (var a in e.Ipo.NewApplications) t.AppendLine($"  Yeni başvuru: {a}");
-        if (e.News.Count > 0)
+        foreach (var s in e.Sections ?? [])
+        {
+            t.AppendLine().AppendLine(s.Title.ToUpper(Tr));
+            foreach (var n in s.Stories) t.AppendLine($"  {n.Title}\n    {n.Url}");
+        }
+        if (e.Sections is not { Count: > 0 } && e.News.Count > 0)
         {
             t.AppendLine().AppendLine("HABER BANDI");
             foreach (var n in e.News) t.AppendLine($"  [{n.Source}] {n.Title}\n    {n.Url}");
@@ -164,6 +185,43 @@ public static class BulletinRenderer
         t.AppendLine().AppendLine("Bu bülten yatırım tavsiyesi değildir. Almak istemiyorsan bu e-postayı yanıtlaman yeterli.");
         return t.ToString();
     }
+
+    private static BulletinSection? SectionOf(BulletinEdition e, string title) => e.Sections?.FirstOrDefault(s => s.Title == title);
+
+    // Bölüm: baş haber geniş fotoğrafla; diğerleri solda küçük fotoğraf, sağda başlık.
+    private static string StorySection(BulletinSection section, bool header = true)
+    {
+        var stories = section.Stories.Where(s => IsHttps(s.Url)).ToList();
+        if (stories.Count == 0) return "";
+        var html = new StringBuilder(header ? Section(section.Title) : "");
+        var lead = stories[0];
+        html.Append("<tr><td style=\"padding-top:6px;\">");
+        if (Photo(lead.ImageUrl) is { } leadPhoto)
+            html.Append($"""<a href="{E(lead.Url)}"><img src="{E(leadPhoto)}" width="640" alt="" style="display:block;width:100%;max-width:640px;height:auto;border:0;"></a>""");
+        html.Append($"""
+            <div style="font-size:11px;letter-spacing:1px;color:{Muted};text-transform:uppercase;padding-top:8px;">{E(Sources(lead))}</div>
+            <a href="{E(lead.Url)}" style="font-family:{Serif};font-size:24px;font-weight:bold;line-height:1.2;color:{Ink};text-decoration:none;">{E(lead.Title)}</a>
+            {(lead.Summary is { Length: > 0 } summary ? $"""<p style="font-family:{Serif};font-size:15px;line-height:1.55;color:{Muted};margin:6px 0 0;">{E(summary)}</p>""" : "")}
+            </td></tr>
+            """);
+        foreach (var s in stories.Skip(1))
+        {
+            var photo = Photo(s.ImageUrl);
+            html.Append($"""
+                <tr><td style="padding-top:12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid {Rule};"><tr>
+                {(photo is null ? "" : $"""<td width="132" valign="top" style="padding:10px 12px 0 0;"><a href="{E(s.Url)}"><img src="{E(photo)}" width="120" height="80" alt="" style="display:block;width:120px;height:80px;object-fit:cover;border:0;"></a></td>""")}
+                <td valign="top" style="padding-top:10px;">
+                  <div style="font-size:10px;letter-spacing:1px;color:{Muted};text-transform:uppercase;">{E(Sources(s))}</div>
+                  <a href="{E(s.Url)}" style="font-family:{Serif};font-size:16px;font-weight:bold;line-height:1.3;color:{Ink};text-decoration:none;">{E(s.Title)}</a>
+                </td></tr></table></td></tr>
+                """);
+        }
+        return html.ToString();
+    }
+
+    private static string Sources(Newspaper.Story s) => string.Join(" · ", s.Sources.Select(x => x.Source));
+
+    private static string? Photo(string? url) => url is not null && IsHttps(url) ? url : null;
 
     private static string Section(string title)
         => $"""<tr><td style="padding:26px 0 8px;"><div style="border-top:3px solid {Ink};padding-top:6px;font-family:{Serif};font-size:20px;font-weight:bold;">{E(title)}</div></td></tr>""";
