@@ -17,19 +17,31 @@ public class RssClient(HttpClient http) : INewsFeedSource
     }
 }
 
-// RSS 2.0 ayrıştırıcı. Sadece başlık, bağlantı ve yayın zamanı alınır (haberin metni alınmaz).
+// RSS 2.0 ayrıştırıcı. Başlık, bağlantı, yayın zamanı, kaynağın verdiği kısa özet ve fotoğraf adresi alınır.
+// Haberin tam metni alınmaz; fotoğraf indirilmez, yalnızca adresi saklanır (kaynağından gösterilir).
 public static partial class RssParser
 {
+    public const int MaxSummaryLength = 280;
+
+    private static readonly XNamespace Media = "http://search.yahoo.com/mrss/";
+    private static readonly XNamespace Content = "http://purl.org/rss/1.0/modules/content/";
+
     public static IReadOnlyList<NewsArticle> Parse(XDocument xml, string source)
     {
         return xml.Descendants("item")
-            .Select(item => new NewsArticle
+            .Select(item =>
             {
-                Source = source,
-                Title = CleanTitle((string?)item.Element("title") ?? ""),
-                Url = ((string?)item.Element("link") ?? (string?)item.Element("guid") ?? "").Trim(),
-                // UTC'ye çevir: PostgreSQL "timestamptz" sütununa Npgsql yalnızca UTC yazar.
-                PublishedAt = (ParseDate((string?)item.Element("pubDate")) ?? DateTimeOffset.UtcNow).ToUniversalTime()
+                var description = (string?)item.Element("description") ?? "";
+                return new NewsArticle
+                {
+                    Source = source,
+                    Title = CleanTitle((string?)item.Element("title") ?? ""),
+                    Url = ((string?)item.Element("link") ?? (string?)item.Element("guid") ?? "").Trim(),
+                    Summary = Summary(description),
+                    ImageUrl = Image(item, description),
+                    // UTC'ye çevir: PostgreSQL "timestamptz" sütununa Npgsql yalnızca UTC yazar.
+                    PublishedAt = (ParseDate((string?)item.Element("pubDate")) ?? DateTimeOffset.UtcNow).ToUniversalTime()
+                };
             })
             .Where(a => a.Title.Length > 0 && Uri.TryCreate(a.Url, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http")
             .Select(a => { a.Title = a.Title.Length > 400 ? a.Title[..400] : a.Title; return a; })
@@ -38,6 +50,39 @@ public static partial class RssParser
 
     // "&#39;" gibi HTML varlıklarını çöz, fazla boşlukları sadeleştir.
     public static string CleanTitle(string raw) => Spaces().Replace(WebUtility.HtmlDecode(raw), " ").Trim();
+
+    // Açıklamadaki HTML etiketlerini at, varlıkları çöz, kısalt. Boşsa null.
+    public static string? Summary(string? html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return null;
+        var text = Spaces().Replace(WebUtility.HtmlDecode(Tags().Replace(html, " ")), " ").Trim();
+        if (text.Length < 20) return null;
+        if (text.Length <= MaxSummaryLength) return text;
+
+        // Kelimenin ortasından kesme: son boşluğa kadar al.
+        var cut = text[..MaxSummaryLength];
+        var lastSpace = cut.LastIndexOf(' ');
+        return (lastSpace > MaxSummaryLength / 2 ? cut[..lastSpace] : cut).TrimEnd(',', '.', ';', ':') + "…";
+    }
+
+    // Fotoğraf dört biçimde gelebilir: <enclosure type="image/...">, <media:content>, <media:thumbnail>
+    // ya da açıklamanın içindeki ilk <img>. Yalnızca https adresler alınır.
+    public static string? Image(XElement item, string description)
+    {
+        var candidates = new List<string?>
+        {
+            item.Elements("enclosure").FirstOrDefault(e => ((string?)e.Attribute("type") ?? "image").StartsWith("image"))?.Attribute("url")?.Value,
+            item.Elements(Media + "content").FirstOrDefault(e => ((string?)e.Attribute("medium") ?? (string?)e.Attribute("type") ?? "image").StartsWith("image"))?.Attribute("url")?.Value,
+            item.Elements(Media + "thumbnail").FirstOrDefault()?.Attribute("url")?.Value,
+            item.Descendants(Media + "content").FirstOrDefault()?.Attribute("url")?.Value,
+            ImgSrc().Match(description) is { Success: true } m ? m.Groups[1].Value : null,
+            ImgSrc().Match((string?)item.Element(Content + "encoded") ?? "") is { Success: true } c ? c.Groups[1].Value : null,
+        };
+
+        return candidates
+            .Select(u => u is null ? null : WebUtility.HtmlDecode(u).Trim())
+            .FirstOrDefault(u => u is not null && u.Length < 600 && Uri.TryCreate(u, UriKind.Absolute, out var uri) && uri.Scheme == "https");
+    }
 
     // RFC 822 tarihleri: "Tue, 01 Dec 2026 20:26:00 +0300" veya "... GMT".
     public static DateTimeOffset? ParseDate(string? value)
@@ -56,6 +101,12 @@ public static partial class RssParser
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
+
+    [GeneratedRegex(@"<[^>]+>")]
+    private static partial Regex Tags();
+
+    [GeneratedRegex(@"<img[^>]+src\s*=\s*[""']([^""']+)[""']", RegexOptions.IgnoreCase)]
+    private static partial Regex ImgSrc();
 
     [GeneratedRegex(@"([+-])(\d{2})(\d{2})$")]
     private static partial Regex NumericOffset();

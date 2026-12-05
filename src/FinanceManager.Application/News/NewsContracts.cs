@@ -9,8 +9,9 @@ public interface IDisclosureSource
     Task<IReadOnlyList<Disclosure>> GetByDateAsync(DateOnly date, CancellationToken cancellationToken = default);
 }
 
-// SectionPaths: akış karışık içerik veriyorsa (gündem, spor...) yalnızca bu yollarla başlayan haberler alınır.
-public record NewsFeed(string Source, string Url, IReadOnlyList<string>? SectionPaths = null)
+// Section: akışın gazetedeki bölümü. SectionPaths: akış karışık içerik veriyorsa (gündem, spor...)
+// yalnızca bu yollarla başlayan haberler alınır.
+public record NewsFeed(string Source, string Url, NewsSection Section = NewsSection.Economy, IReadOnlyList<string>? SectionPaths = null)
 {
     public bool Accepts(string articleUrl)
         => SectionPaths is null
@@ -37,7 +38,8 @@ public interface IDisclosureRepository
 public interface INewsRepository
 {
     Task<int> AddNewAsync(IReadOnlyList<NewsArticle> articles, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<NewsArticle>> GetLatestAsync(int limit, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<NewsArticle>> GetLatestAsync(int limit, NewsSection? section = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<NewsArticle>> GetSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default);
     Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff, CancellationToken cancellationToken = default);
 }
 

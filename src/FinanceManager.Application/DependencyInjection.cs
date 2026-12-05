@@ -45,6 +45,7 @@ public static class DependencyInjection
 
         // Arkadaşlara giden e-posta bülteni
         services.AddScoped<IBulletinComposer, BulletinComposer>();
+        services.AddScoped<FinanceManager.Application.Newspaper.INewspaperBuilder, FinanceManager.Application.Newspaper.NewspaperService>();
         services.AddScoped<NewsletterService>();
         services.AddScoped<NewsletterJobs>();
 

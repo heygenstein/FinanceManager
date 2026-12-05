@@ -497,15 +497,29 @@ namespace FinanceManager.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)")
+                        .HasColumnName("image_url");
+
                     b.Property<DateTimeOffset>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("published_at");
+
+                    b.Property<int>("Section")
+                        .HasColumnType("integer")
+                        .HasColumnName("section");
 
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("source");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("summary");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -528,6 +542,9 @@ namespace FinanceManager.Infrastructure.Persistence.Migrations
                     b.HasIndex("Url")
                         .IsUnique()
                         .HasDatabaseName("ix_news_articles_url");
+
+                    b.HasIndex("Section", "PublishedAt")
+                        .HasDatabaseName("ix_news_articles_section_published_at");
 
                     b.ToTable("news_articles", (string)null);
                 });

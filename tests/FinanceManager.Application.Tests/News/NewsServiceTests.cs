@@ -95,7 +95,7 @@ public class NewsFeedTests
     [InlineData("https://www.dunya.com/gundem/haber", false)]
     public void Accepts_FiltersBySection(string url, bool expected)
     {
-        var feed = new NewsFeed("Dünya", "https://www.dunya.com/rss", ["/ekonomi/", "/finans/"]);
+        var feed = new NewsFeed("Dünya", "https://www.dunya.com/rss", NewsSection.Economy, ["/ekonomi/", "/finans/"]);
         Assert.Equal(expected, feed.Accepts(url));
     }
 

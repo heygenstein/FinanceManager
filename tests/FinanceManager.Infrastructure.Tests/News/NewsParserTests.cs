@@ -111,3 +111,41 @@ public class RssParserTests
         Assert.Null(RssParser.ParseDate("dün akşam"));
     }
 }
+
+public class RssMediaTests
+{
+    private static XElement Item(string inner) =>
+        XElement.Parse($"""<item xmlns:media="http://search.yahoo.com/mrss/">{inner}</item>""");
+
+    [Fact]
+    public void Image_ReadsEnclosure()
+    {
+        Assert.Equal("https://cdn.x.com/a.jpg", RssParser.Image(Item("""<enclosure url="https://cdn.x.com/a.jpg" type="image/jpeg"/>"""), ""));
+    }
+
+    [Fact]
+    public void Image_ReadsMediaContentAndThumbnail()
+    {
+        Assert.Equal("https://cdn.x.com/b.jpg", RssParser.Image(Item("""<media:content url="https://cdn.x.com/b.jpg" medium="image"/>"""), ""));
+        Assert.Equal("https://cdn.x.com/c.jpg", RssParser.Image(Item("""<media:thumbnail url="https://cdn.x.com/c.jpg"/>"""), ""));
+    }
+
+    [Fact]
+    public void Image_FallsBackToImgInDescription_AndRejectsHttp()
+    {
+        Assert.Equal("https://cdn.x.com/d.jpg", RssParser.Image(Item(""), """<p><img src="https://cdn.x.com/d.jpg" /> metin</p>"""));
+        Assert.Null(RssParser.Image(Item("""<enclosure url="http://cdn.x.com/a.jpg" type="image/jpeg"/>"""), ""));
+    }
+
+    [Fact]
+    public void Summary_StripsTagsAndShortensAtWordBoundary()
+    {
+        Assert.Equal("Merkez Bankası faizi sabit tuttu.", RssParser.Summary("<p>Merkez Bankası <b>faizi</b> sabit tuttu.</p>"));
+        Assert.Null(RssParser.Summary("<img src='x'/>"));
+
+        var longText = string.Join(' ', Enumerable.Repeat("kelime", 80));
+        var summary = RssParser.Summary(longText)!;
+        Assert.True(summary.Length <= RssParser.MaxSummaryLength + 1);
+        Assert.EndsWith("kelime…", summary);
+    }
+}

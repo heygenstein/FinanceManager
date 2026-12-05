@@ -55,12 +55,22 @@ public class NewsRepository(IDbContextFactory<FinanceDbContext> dbFactory) : INe
         return fresh.Count;
     }
 
-    public async Task<IReadOnlyList<NewsArticle>> GetLatestAsync(int limit, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<NewsArticle>> GetLatestAsync(int limit, NewsSection? section = null, CancellationToken cancellationToken = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
         return await db.NewsArticles.AsNoTracking()
+            .Where(a => section == null || a.Section == section)
             .OrderByDescending(a => a.PublishedAt)
             .Take(limit)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<NewsArticle>> GetSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        return await db.NewsArticles.AsNoTracking()
+            .Where(a => a.PublishedAt >= since)
+            .OrderByDescending(a => a.PublishedAt)
             .ToListAsync(cancellationToken);
     }
 
