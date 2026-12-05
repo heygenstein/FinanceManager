@@ -47,7 +47,17 @@ public class NewsRepository(IDbContextFactory<FinanceDbContext> dbFactory) : INe
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
 
         var urls = articles.Select(a => a.Url).ToList();
-        var known = (await db.NewsArticles.Where(a => urls.Contains(a.Url)).Select(a => a.Url).ToListAsync(cancellationToken)).ToHashSet();
+        var existing = await db.NewsArticles.Where(a => urls.Contains(a.Url)).ToListAsync(cancellationToken);
+        var known = existing.Select(a => a.Url).ToHashSet();
+
+        // Önceden fotoğrafsız/özetsiz kaydedilmiş haberleri tamamla (akış sonradan zenginleşmiş olabilir).
+        var incoming = articles.GroupBy(a => a.Url).ToDictionary(g => g.Key, g => g.First());
+        foreach (var old in existing)
+        {
+            var update = incoming[old.Url];
+            old.ImageUrl ??= update.ImageUrl;
+            old.Summary ??= update.Summary;
+        }
 
         var fresh = articles.Where(a => known.Add(a.Url)).ToList();
         db.NewsArticles.AddRange(fresh);

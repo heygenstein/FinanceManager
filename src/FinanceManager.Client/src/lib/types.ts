@@ -258,3 +258,57 @@ export interface NewsletterStatus {
   sendAt: string
   today: NewsletterIssue | null
 }
+
+// --- Gazete ---
+
+export type NewsSection = "Economy" | "Agenda" | "Sports" | "Magazine"
+
+export interface StorySource {
+  source: string
+  url: string
+}
+
+export interface Story {
+  title: string
+  summary: string | null
+  imageUrl: string | null
+  section: NewsSection
+  publishedAt: string
+  url: string
+  sources: StorySource[]
+  sourceCount: number
+}
+
+export type PageSection = "front" | "agenda" | "economy" | "magazine" | "sports"
+
+export interface NewspaperPage {
+  number: number
+  section: PageSection
+  title: string
+  lead: Story | null
+  stories: Story[]
+  briefs: Story[]
+  showMarkets: boolean
+  showRates: boolean
+  showKap: boolean
+  showIpo: boolean
+}
+
+export interface IpoSnapshot {
+  inReview: number
+  newApplications: string[]
+  approvals: string[]
+}
+
+export interface NewspaperEdition {
+  date: string
+  issueNumber: number
+  generatedAt: string
+  marketHeadline: string
+  marketParagraph: string | null
+  quotes: MarketQuote[]
+  rates: TcmbView | null
+  kap: DisclosureView[]
+  ipo: IpoSnapshot
+  pages: NewspaperPage[]
+}

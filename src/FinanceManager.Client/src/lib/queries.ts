@@ -264,3 +264,8 @@ export function useNewsletterActions() {
     }),
   }
 }
+
+// --- Gazete ---
+
+// Haberler 15 dakikada bir yenilenir; gazete de o sıklıkta tazelenir.
+export const useNewspaper = () => useQuery({ queryKey: ["newspaper"], queryFn: api.newspaper, staleTime: 5 * 60_000, refetchInterval: 15 * 60_000 })

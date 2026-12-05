@@ -1,0 +1,487 @@
+import { format, formatDistanceToNowStrict, parseISO } from "date-fns"
+import { tr } from "date-fns/locale"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
+import { useCallback, useEffect, useState } from "react"
+import { useSearchParams } from "react-router"
+import { Skeleton } from "@/components/ui/skeleton"
+import { formatPercent, formatPrice } from "@/lib/format"
+import { useNewspaper } from "@/lib/queries"
+import type { NewspaperEdition, NewspaperPage as Page, PageSection, Story } from "@/lib/types"
+import { cn } from "@/lib/utils"
+
+const sectionNames: Record<PageSection, string> = {
+  front: "Ön Sayfa",
+  agenda: "Gündem",
+  economy: "Ekonomi",
+  magazine: "Magazin",
+  sports: "Spor",
+}
+
+// Sabah gazetesi: 8 sayfa, ok tuşlarıyla ya da kenar düğmeleriyle çevrilir. Sayfa numarası adreste durur (?sayfa=3).
+export function NewspaperPage() {
+  const { data: edition, isLoading } = useNewspaper()
+  const [params, setParams] = useSearchParams()
+  const total = edition?.pages.length ?? 8
+  const current = Math.min(Math.max(Number(params.get("sayfa")) || 1, 1), total)
+  const [direction, setDirection] = useState(1)
+
+  const go = useCallback(
+    (page: number) => {
+      if (page < 1 || page > total || page === current) return
+      setDirection(page > current ? 1 : -1)
+      setParams(page === 1 ? {} : { sayfa: String(page) }, { replace: true })
+      window.scrollTo({ top: 0, behavior: "smooth" })
+    },
+    [current, total, setParams],
+  )
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      if (target.closest("input, textarea, [contenteditable], [role=dialog]")) return
+      if (e.key === "ArrowRight") go(current + 1)
+      if (e.key === "ArrowLeft") go(current - 1)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [current, go])
+
+  if (isLoading || !edition) return <PaperSkeleton />
+
+  const page = edition.pages[current - 1]
+
+  return (
+    <div className="relative">
+      <Masthead edition={edition} page={page} />
+      <SectionTabs pages={edition.pages} current={current} onGo={go} />
+
+      <div className="relative min-h-[60vh] overflow-hidden">
+        <AnimatePresence mode="wait" custom={direction} initial={false}>
+          <motion.div
+            key={current}
+            custom={direction}
+            initial={{ opacity: 0, x: direction * 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: direction * -40 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+          >
+            {page.section === "front" ? <FrontPage edition={edition} page={page} onGo={go} /> : <SectionPage edition={edition} page={page} />}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <PageFooter current={current} total={total} onGo={go} />
+
+      <TurnButton side="left" disabled={current === 1} onClick={() => go(current - 1)} />
+      <TurnButton side="right" disabled={current === total} onClick={() => go(current + 1)} />
+    </div>
+  )
+}
+
+function Masthead({ edition, page }: { edition: NewspaperEdition; page: Page }) {
+  const date = parseISO(edition.date)
+  return (
+    <header className="text-center">
+      <div className="flex items-baseline justify-between font-mono text-[11px] text-muted-foreground uppercase">
+        <span>Sayı {edition.issueNumber}</span>
+        <span>{format(date, "d MMMM yyyy, EEEE", { locale: tr })}</span>
+        <span>Sayfa {page.number}</span>
+      </div>
+      <div className="rule-double-b mt-2 pb-2">
+        <h1 className="headline text-5xl tracking-tight md:text-6xl">{sectionNames[page.section]}</h1>
+        {page.section === "front" && <p className="deck mt-1 text-sm text-muted-foreground">Günün haberleri, tek gazetede · {edition.pages.length} sayfa · sayfaları ← → ile çevir</p>}
+      </div>
+    </header>
+  )
+}
+
+function SectionTabs({ pages, current, onGo }: { pages: Page[]; current: number; onGo: (n: number) => void }) {
+  // Aynı bölümdeki sayfalar tek sekmede: "Gündem 2–3".
+  const groups = pages.reduce<{ section: PageSection; first: number; last: number }[]>((acc, p) => {
+    const last = acc.at(-1)
+    if (last && last.section === p.section) last.last = p.number
+    else acc.push({ section: p.section, first: p.number, last: p.number })
+    return acc
+  }, [])
+  const active = pages[current - 1]?.section
+
+  return (
+    <nav className="mb-6 flex flex-wrap justify-center gap-x-6 gap-y-1 border-b border-ink py-2">
+      {groups.map((g) => (
+        <button
+          key={g.first}
+          onClick={() => onGo(g.first)}
+          className={cn(
+            "kicker text-[11px] transition-colors hover:text-foreground",
+            active === g.section ? "text-brand underline decoration-2 underline-offset-[6px]" : "text-muted-foreground",
+          )}
+        >
+          {sectionNames[g.section]} <span className="font-mono opacity-70">{g.first === g.last ? g.first : `${g.first}–${g.last}`}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+// --- Sayfa düzenleri ---
+
+function FrontPage({ edition, page, onGo }: { edition: NewspaperEdition; page: Page; onGo: (n: number) => void }) {
+  const pageOf = (s: Story) =>
+    edition.pages.find((p) => p.section !== "front" && [p.lead, ...p.stories, ...p.briefs].some((x) => x?.url === s.url))?.number
+
+  return (
+    <div className="space-y-8">
+      {page.lead ? (
+        <article className="grid gap-6 lg:grid-cols-12">
+          <Photo src={page.lead.imageUrl} className="aspect-[16/9] lg:col-span-7" eager />
+          <div className="flex flex-col justify-center lg:col-span-5">
+            <Kicker story={page.lead} label="Manşet" />
+            <h2 className="headline mt-2 text-4xl leading-[1.05] md:text-5xl">
+              <StoryLink story={page.lead} />
+            </h2>
+            {page.lead.summary && <p className="deck mt-3 text-lg text-muted-foreground">{page.lead.summary}</p>}
+            <Byline story={page.lead} />
+          </div>
+        </article>
+      ) : (
+        <p className="deck py-10 text-center text-muted-foreground">Haberler toplanıyor; birkaç dakika içinde gazete dolacak.</p>
+      )}
+
+      <MarketStrip edition={edition} />
+
+      <section>
+        <div className="kicker mb-3 border-t-2 border-ink pt-2 text-muted-foreground">Bölümlerden</div>
+        <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          {page.stories.map((s) => (
+            <article key={s.url} className="flex flex-col">
+              <Photo src={s.imageUrl} className="aspect-[3/2]" />
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="kicker text-[10px] text-brand">{sectionNames[sectionFor(s)]}</span>
+                {pageOf(s) && (
+                  <button onClick={() => onGo(pageOf(s)!)} className="font-mono text-[10px] text-muted-foreground hover:text-foreground hover:underline">
+                    → sayfa {pageOf(s)}
+                  </button>
+                )}
+              </div>
+              <h3 className="headline mt-1 text-lg leading-snug">
+                <StoryLink story={s} />
+              </h3>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function SectionPage({ edition, page }: { edition: NewspaperEdition; page: Page }) {
+  if (!page.lead)
+    return <p className="deck py-16 text-center text-muted-foreground">Bu sayfa için bugün yeterli haber yok.</p>
+
+  const hasSidebar = page.showMarkets || page.showRates || page.showKap || page.showIpo || page.briefs.length > 0
+
+  return (
+    <div className="space-y-8">
+      <article className="grid gap-6 lg:grid-cols-12">
+        <Photo src={page.lead.imageUrl} className="aspect-[16/9] lg:col-span-8" eager />
+        <div className="lg:col-span-4">
+          <Kicker story={page.lead} label={sectionNames[page.section]} />
+          <h2 className="headline mt-2 text-3xl leading-[1.08] md:text-4xl">
+            <StoryLink story={page.lead} />
+          </h2>
+          {page.lead.summary && <p className="deck mt-3 text-muted-foreground">{page.lead.summary}</p>}
+          <Byline story={page.lead} />
+        </div>
+      </article>
+
+      <div className={cn("grid gap-10 border-t-2 border-ink pt-6", hasSidebar && "lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-rule")}>
+        <div className={cn("grid content-start gap-x-6 gap-y-8 sm:grid-cols-2", hasSidebar ? "lg:col-span-8 lg:pr-8" : "lg:grid-cols-3")}>
+          {page.stories.map((s, i) => (
+            <StoryCard key={s.url} story={s} wide={!hasSidebar && i === 0} />
+          ))}
+        </div>
+
+        {hasSidebar && (
+          <aside className="space-y-8 lg:col-span-4 lg:pl-8">
+            {page.showMarkets && <MarketsBox edition={edition} />}
+            {page.showRates && <RatesBox edition={edition} />}
+            {page.showKap && <KapBox edition={edition} />}
+            {page.showIpo && <IpoBox edition={edition} />}
+            {page.briefs.length > 0 && <Briefs stories={page.briefs} />}
+          </aside>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// --- Haber parçaları ---
+
+function StoryCard({ story, wide }: { story: Story; wide?: boolean }) {
+  return (
+    <article className={cn("flex flex-col", wide && "sm:col-span-2")}>
+      <Photo src={story.imageUrl} className="aspect-[3/2]" />
+      <Kicker story={story} className="mt-2" />
+      <h3 className="headline mt-1 text-xl leading-snug">
+        <StoryLink story={story} />
+      </h3>
+      {story.summary && <p className="mt-1.5 line-clamp-3 text-sm text-muted-foreground">{story.summary}</p>}
+    </article>
+  )
+}
+
+function Briefs({ stories }: { stories: Story[] }) {
+  return (
+    <section>
+      <div className="kicker mb-2 border-b border-ink pb-1">Kısa kısa</div>
+      <ul className="divide-y divide-rule">
+        {stories.map((s) => (
+          <li key={s.url} className="py-2">
+            <h4 className="text-sm leading-snug font-medium">
+              <StoryLink story={s} />
+            </h4>
+            <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+              {s.sources.map((x) => x.source).join(" · ")} · {ago(s.publishedAt)}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function StoryLink({ story }: { story: Story }) {
+  return (
+    <a href={story.url} target="_blank" rel="noreferrer" className="decoration-1 underline-offset-4 hover:underline">
+      {story.title}
+    </a>
+  )
+}
+
+function Kicker({ story, label, className }: { story: Story; label?: string; className?: string }) {
+  return (
+    <div className={cn("kicker flex items-center gap-2 text-[10px]", className)}>
+      {label && <span className="text-brand">{label}</span>}
+      {story.sourceCount > 1 && (
+        <span className="text-muted-foreground" title={story.sources.map((s) => s.source).join(", ")}>
+          {story.sourceCount} kaynak
+        </span>
+      )}
+    </div>
+  )
+}
+
+function Byline({ story }: { story: Story }) {
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-muted-foreground">
+      {story.sources.map((s, i) => (
+        <span key={s.source}>
+          {i > 0 && "· "}
+          <a href={s.url} target="_blank" rel="noreferrer" className="hover:text-foreground hover:underline">
+            {s.source}
+          </a>
+        </span>
+      ))}
+      <span>· {ago(story.publishedAt)}</span>
+    </div>
+  )
+}
+
+// Fotoğraf haber sitesinin kendi sunucusundan gösterilir. Yüklenmezse yerine gazete dokusunda boş bir kutu kalmaz: kutu kaybolur.
+function Photo({ src, className, eager }: { src: string | null; className?: string; eager?: boolean }) {
+  const [failed, setFailed] = useState(false)
+  if (!src || failed) return null
+  return (
+    <div className={cn("overflow-hidden bg-muted", className)}>
+      <img
+        src={src}
+        alt=""
+        loading={eager ? "eager" : "lazy"}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className="size-full object-cover grayscale-[15%] sepia-[8%] transition duration-500 hover:grayscale-0 hover:sepia-0"
+      />
+    </div>
+  )
+}
+
+// --- Ekonomi kutuları ---
+
+function MarketStrip({ edition }: { edition: NewspaperEdition }) {
+  return (
+    <section className="border-y border-ink py-3">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <span className="kicker text-brand">Piyasalar</span>
+        <span className="headline text-lg">{edition.marketHeadline}</span>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3 lg:grid-cols-6">
+        {edition.quotes.slice(0, 6).map((q) => (
+          <div key={q.symbol} className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="truncate text-muted-foreground">{q.name}</span>
+            <Change value={q.changePercent} />
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function MarketsBox({ edition }: { edition: NewspaperEdition }) {
+  return (
+    <section>
+      <div className="kicker mb-1 border-b border-ink pb-1">Piyasalar</div>
+      <p className="headline text-lg leading-snug">{edition.marketHeadline}</p>
+      {edition.marketParagraph && <p className="mt-1 text-sm text-muted-foreground">{edition.marketParagraph}</p>}
+      <table className="mt-3 w-full text-sm">
+        <tbody className="divide-y divide-rule">
+          {edition.quotes.map((q) => (
+            <tr key={q.symbol}>
+              <td className="py-1">{q.name}</td>
+              <td className="py-1 text-right font-mono text-xs">{formatPrice(q.price, q.currency)}</td>
+              <td className="w-20 py-1 text-right">
+                <Change value={q.changePercent} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
+function RatesBox({ edition }: { edition: NewspaperEdition }) {
+  const rates = edition.rates?.rates.filter((r) => ["USD", "EUR", "GBP", "CHF"].includes(r.currencyCode)) ?? []
+  if (!rates.length) return null
+  return (
+    <section>
+      <div className="kicker mb-1 flex justify-between border-b border-ink pb-1">
+        <span>TCMB kurları</span>
+        <span className="font-mono text-muted-foreground normal-case">{format(parseISO(edition.rates!.date), "d MMM", { locale: tr })}</span>
+      </div>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-[10px] text-muted-foreground uppercase">
+            <th className="py-1 text-left font-normal" />
+            <th className="py-1 text-right font-normal">Alış</th>
+            <th className="py-1 text-right font-normal">Satış</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-rule font-mono text-xs">
+          {rates.map((r) => (
+            <tr key={r.currencyCode}>
+              <td className="py-1 font-sans text-sm">{r.currencyCode}</td>
+              <td className="py-1 text-right">{r.forexBuying?.toLocaleString("tr-TR", { minimumFractionDigits: 4 }) ?? "—"}</td>
+              <td className="py-1 text-right">{r.forexSelling?.toLocaleString("tr-TR", { minimumFractionDigits: 4 }) ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
+function KapBox({ edition }: { edition: NewspaperEdition }) {
+  return (
+    <section>
+      <div className="kicker mb-1 border-b border-ink pb-1">KAP'tan önemli bildirimler</div>
+      {!edition.kap.length ? (
+        <p className="text-sm text-muted-foreground italic">Son 24 saatte önemli bildirim yok.</p>
+      ) : (
+        <ul className="divide-y divide-rule">
+          {edition.kap.map((d) => (
+            <li key={d.id} className="py-1.5 text-sm">
+              <span className="font-mono text-xs font-semibold">{d.stockCodes[0] ?? d.company.split(" ")[0]}</span>{" "}
+              <a href={d.url} target="_blank" rel="noreferrer" className="hover:underline">
+                {d.subject}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function IpoBox({ edition }: { edition: NewspaperEdition }) {
+  const { ipo } = edition
+  return (
+    <section>
+      <div className="kicker mb-1 border-b border-ink pb-1">Halka arz</div>
+      <p className="text-sm">
+        SPK'da incelemede <b>{ipo.inReview}</b> başvuru var.
+      </p>
+      {ipo.approvals.length > 0 && <p className="mt-1 text-sm">Onaylananlar: {ipo.approvals.join(", ")}</p>}
+      {ipo.newApplications.length > 0 && <p className="mt-1 text-sm">Yeni başvurular: {ipo.newApplications.join(", ")}</p>}
+    </section>
+  )
+}
+
+function Change({ value }: { value: number }) {
+  return <span className={cn("font-mono text-xs", value > 0 ? "text-positive" : value < 0 ? "text-negative" : "text-muted-foreground")}>{formatPercent(value)}</span>
+}
+
+// --- Sayfa çevirme ---
+
+function PageFooter({ current, total, onGo }: { current: number; total: number; onGo: (n: number) => void }) {
+  return (
+    <footer className="mt-12 flex items-center justify-between border-t border-ink pt-3 font-mono text-xs text-muted-foreground">
+      <button disabled={current === 1} onClick={() => onGo(current - 1)} className="hover:text-foreground disabled:opacity-30">
+        ← önceki sayfa
+      </button>
+      <div className="flex gap-1.5">
+        {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
+          <button
+            key={n}
+            aria-label={`Sayfa ${n}`}
+            onClick={() => onGo(n)}
+            className={cn("size-6 border text-[11px]", n === current ? "border-ink bg-ink text-background" : "border-rule hover:border-ink")}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <button disabled={current === total} onClick={() => onGo(current + 1)} className="hover:text-foreground disabled:opacity-30">
+        sonraki sayfa →
+      </button>
+    </footer>
+  )
+}
+
+function TurnButton({ side, disabled, onClick }: { side: "left" | "right"; disabled: boolean; onClick: () => void }) {
+  if (disabled) return null
+  const Icon = side === "left" ? ChevronLeft : ChevronRight
+  return (
+    <button
+      onClick={onClick}
+      aria-label={side === "left" ? "Önceki sayfa" : "Sonraki sayfa"}
+      className={cn(
+        "fixed top-1/2 z-20 hidden -translate-y-1/2 border border-rule bg-background/80 p-2 text-muted-foreground backdrop-blur transition hover:border-ink hover:text-foreground xl:block",
+        side === "left" ? "left-4" : "right-4",
+      )}
+    >
+      <Icon className="size-5" />
+    </button>
+  )
+}
+
+function PaperSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Skeleton className="mx-auto h-16 w-80" />
+      <div className="grid gap-6 lg:grid-cols-12">
+        <Skeleton className="aspect-[16/9] lg:col-span-7" />
+        <div className="space-y-3 lg:col-span-5">
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-24" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const sectionFor = (s: Story): PageSection =>
+  ({ Agenda: "agenda", Economy: "economy", Sports: "sports", Magazine: "magazine" })[s.section] as PageSection
+
+const ago = (iso: string) => formatDistanceToNowStrict(parseISO(iso), { locale: tr, addSuffix: true })

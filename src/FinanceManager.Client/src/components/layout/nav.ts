@@ -6,6 +6,7 @@ export interface NavItem {
 }
 
 export const navItems: NavItem[] = [
+  { title: "Gazete", href: "/gazete" },
   { title: "Ön Sayfa", href: "/" },
   { title: "Hesap Defteri", href: "/islemler" },
   { title: "Piyasalar", href: "/piyasalar" },

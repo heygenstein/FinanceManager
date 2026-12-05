@@ -67,6 +67,9 @@ export function CommandMenu() {
           <CommandItem onSelect={() => run(() => navigate("/alarmlar"))}>
             <BellRing /> Alarmlar ve bildirimler
           </CommandItem>
+          <CommandItem onSelect={() => run(() => navigate("/gazete"))}>
+            <Newspaper /> Gazete: günün sabah gazetesi
+          </CommandItem>
           <CommandItem onSelect={() => run(() => navigate("/bulten"))}>
             <Mail /> Bülten: arkadaş baskısı
           </CommandItem>
